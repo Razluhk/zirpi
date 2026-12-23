@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 
 import { actionState } from '../../src/actions/state.js'
-import { copyWhenReady, fetchSummary } from '../../src/copy.js'
+import { copyWhenReady, fetchAnswer } from '../../src/copy.js'
 import component from '../../src/InvoiceViewerComponent.js'
 import { summaryPath } from '../../src/paths.js'
 
@@ -23,18 +23,18 @@ class Item {
 	}
 }
 
-describe('fetchSummary', () => {
+describe('fetchAnswer', () => {
 	it('asks with the request token and returns the text', async () => {
 		const fetchImpl = answer({ text: 'Invoice 1' })
-		await expect(fetchSummary('/s', { fetchImpl, token: 'tok' })).resolves.toBe('Invoice 1')
+		await expect(fetchAnswer('/s', { fetchImpl, token: 'tok' })).resolves.toMatchObject({ text: 'Invoice 1' })
 		expect(fetchImpl).toHaveBeenCalledWith('/s', { credentials: 'same-origin', headers: { requesttoken: 'tok', Accept: 'application/json' } })
 	})
 
 	it('rejects with the reason of a refusal, and for an answer without a text', async () => {
-		await expect(fetchSummary('/s', { fetchImpl: answer({ refusal: 'changed' }) })).rejects.toMatchObject({ refusal: 'changed' })
-		await expect(fetchSummary('/s', { fetchImpl: answer([], false, 403) })).rejects.toThrow('403')
-		await expect(fetchSummary('/s', { fetchImpl: answer({ text: '' }) })).rejects.toThrow('no text')
-		await expect(fetchSummary('/s', { fetchImpl: answer('<html>') })).rejects.toThrow('no text')
+		await expect(fetchAnswer('/s', { fetchImpl: answer({ refusal: 'changed' }) })).rejects.toMatchObject({ refusal: 'changed' })
+		await expect(fetchAnswer('/s', { fetchImpl: answer([], false, 403) })).rejects.toThrow('403')
+		await expect(fetchAnswer('/s', { fetchImpl: answer({ text: '' }) })).rejects.toThrow('no text')
+		await expect(fetchAnswer('/s', { fetchImpl: answer('<html>') })).rejects.toThrow('no text')
 	})
 })
 
@@ -362,6 +362,22 @@ describe('copy button', () => {
 			expect(links).toEqual([])
 			expect(self.copyState).toBe('')
 		})
+	})
+
+	it('asks the server once for the transfer, the copy and the export', async () => {
+		const fetchImpl = answer({ text: 'Invoice 1', table: 'H' })
+		vi.stubGlobal('fetch', fetchImpl)
+		vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn(async () => {}) } })
+		const self = viewer({ etag: 'a' })
+		await self.loadTransfers()
+		await self.onCopy()
+		expect(self.copyState).toBe('copied')
+		expect(fetchImpl).toHaveBeenCalledTimes(1)
+		component.watch.etag.call(self)
+		self.etag = 'b'
+		await self.onCopy()
+		expect(fetchImpl).toHaveBeenCalledTimes(2)
+		expect(fetchImpl.mock.calls[1][0]).toContain('version=b')
 	})
 
 	it('drops an answer for the file before', async () => {

@@ -86,6 +86,7 @@
 .erechnung-viewer__compare,
 .erechnung-viewer__pdf,
 .erechnung-viewer__pay,
+.erechnung-viewer__more,
 .erechnung-viewer__ids,
 .erechnung-viewer__copy,
 .erechnung-viewer__export,
@@ -106,7 +107,9 @@
 .erechnung-viewer__pdf:hover,
 .erechnung-viewer__pdf:focus-visible,
 .erechnung-viewer__pay:hover,
+.erechnung-viewer__more:hover,
 .erechnung-viewer__pay:focus-visible,
+.erechnung-viewer__more:focus-visible,
 .erechnung-viewer__ids:hover,
 .erechnung-viewer__ids:focus-visible,
 .erechnung-viewer__copy:hover:not(:disabled),
@@ -121,6 +124,7 @@
 .erechnung-viewer__compare:focus-visible,
 .erechnung-viewer__pdf:focus-visible,
 .erechnung-viewer__pay:focus-visible,
+.erechnung-viewer__more:focus-visible,
 .erechnung-viewer__ids:focus-visible,
 .erechnung-viewer__copy:focus-visible,
 .erechnung-viewer__export:focus-visible,
@@ -136,6 +140,7 @@
 }
 
 .erechnung-viewer__pay[aria-expanded='true'],
+.erechnung-viewer__more[aria-expanded='true'],
 .erechnung-viewer__ids[aria-pressed='true'] {
 	border-color: var(--color-primary-element, #00679e);
 	background: var(--color-primary-element-light, #e5f0f5);
@@ -178,6 +183,11 @@
 	color: var(--color-text-maxcontrast, #6b6b6b);
 	font-size: 13px;
 	line-height: 1.4;
+}
+
+.erechnung-viewer__transfer-hint--progress {
+	color: var(--color-main-text, #222);
+	font-weight: 600;
 }
 
 .erechnung-viewer__transfer-title {
@@ -359,6 +369,15 @@
 
 .erechnung-viewer--beside .erechnung-viewer__bar button {
 	padding: 0 10px;
+}
+
+/* The line the button "More" opens. */
+.erechnung-viewer__tools {
+	display: flex;
+	flex: 1 0 100%;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: inherit;
 }
 
 .erechnung-viewer--beside .erechnung-viewer__long {

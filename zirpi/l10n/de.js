@@ -383,6 +383,8 @@ OC.L10N.register(
         "Export CSV": "CSV exportieren",
         "Saves the invoice data as a table for a spreadsheet.": "Speichert die Rechnungsdaten als Tabelle, zum Beispiel für Excel.",
         "The file has changed since it was opened. Open it again to export its data.": "Die Datei wurde geändert, seit sie geöffnet wurde. Öffne sie erneut, um ihre Daten zu exportieren.",
-        "The export did not work. Please try again.": "Der Export hat nicht geklappt. Bitte noch einmal versuchen."
+        "The export did not work. Please try again.": "Der Export hat nicht geklappt. Bitte noch einmal versuchen.",
+        "More": "Mehr",
+        "{done} of {total} copied": "{done} von {total} kopiert"
     },
 "nplurals=2; plural=(n != 1);");

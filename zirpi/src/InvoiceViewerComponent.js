@@ -77,6 +77,8 @@ export default {
 			// for it.
 			beside: false,
 			wide: false,
+			// Whether the bar beside the PDF shows all of its buttons.
+			moreOpen: false,
 		}
 	},
 
@@ -237,6 +239,11 @@ export default {
 			const path = this.filename
 			viewer.close()
 			setTimeout(() => viewer.open({ path }), 0)
+		},
+
+		/** Shows or hides the buttons there is no room for beside the PDF. */
+		onMore() {
+			this.moreOpen = !this.moreOpen
 		},
 
 		/** Opens the PDF beside the invoice, or leaves that view. */

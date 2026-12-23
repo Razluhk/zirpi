@@ -15,6 +15,14 @@ All notable changes to this app are documented here. The format follows
 - The line above the invoice number names the national rules a UBL or CII invoice
   follows: NLCIUS, CIUS-RO, CIUS-PT, HR CIUS, SRBDT, OIOUBL, UBL.BE and
   EXTENDED-CTC-FR. Such invoices were read before, without a name.
+- The panel "Fill in a transfer" counts the copied lines: "2 of 4 copied".
+
+### Changed
+
+- Beside the PDF, X-ray, copy, export and print stand behind one button, "More".
+  They took up to three lines from the invoice there.
+- Copying the summary and exporting the open invoice no longer ask the server
+  again: they use the answer that came for the transfer.
 
 ### Fixed
 

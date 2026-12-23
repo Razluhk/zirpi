@@ -7,11 +7,10 @@
  */
 
 import { t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
-import { copyWhenReady, fetchSummary } from '../copy.js'
-import { summaryPath } from '../paths.js'
+import { copyWhenReady } from '../copy.js'
 import { notice, words } from './parts.js'
 import { clearNotices, resetCopy } from './state.js'
+import { summaryAnswer } from './summary.js'
 
 const APP_ID = 'zirpi'
 
@@ -56,7 +55,7 @@ export const copyMethods = {
 		const run = this.startCopy()
 		this.copyState = 'busy'
 		try {
-			const text = fetchSummary(generateUrl(summaryPath(this.fileid, this.etag)))
+			const text = summaryAnswer(this).then((answer) => answer.text)
 			const copied = await copyWhenReady(text, { isCurrent: () => run === this.copyRun })
 			if (run !== this.copyRun) {
 				return

@@ -12,6 +12,48 @@ import { printButton, printNotice } from './actions/print.js'
 import { transferButton } from './actions/transfer.js'
 
 const APP_ID = 'zirpi'
+const MORE_ID = 'erechnung-viewer-more'
+
+/**
+ * @param {object} view the viewer component
+ * @param {function(string, object, (string|Array)): object} h the render function
+ * @return {object[]} the buttons every invoice has
+ */
+function tools(view, h) {
+	return [
+		h('button', {
+			class: 'erechnung-viewer__ids',
+			// A name of its own; the tooltip says what it shows.
+			attrs: { type: 'button', 'aria-pressed': view.showIds ? 'true' : 'false', title: t(APP_ID, 'Shows the number of the European standard beside every field.') },
+			on: { click: view.onToggleIds },
+		}, t(APP_ID, 'X-ray')),
+		copyButton(view, h),
+		exportButton(view, h),
+		printButton(view, h),
+	]
+}
+
+/**
+ * Beside the PDF the bar is as narrow as on a phone. The buttons every invoice
+ * has wait behind one that opens a line of its own for them, so that they take
+ * no room from the invoice before.
+ *
+ * @param {object} view the viewer component
+ * @param {function(string, object, (string|Array)): object} h the render function
+ * @return {Array} the button, and the open line
+ */
+function more(view, h) {
+	return [
+		h('button', {
+			class: 'erechnung-viewer__more',
+			attrs: { type: 'button', 'aria-expanded': view.moreOpen ? 'true' : 'false', 'aria-controls': view.moreOpen ? MORE_ID : null },
+			on: { click: view.onMore },
+		}, t(APP_ID, 'More')),
+		view.moreOpen
+			? h('div', { class: 'erechnung-viewer__tools', attrs: { id: MORE_ID, role: 'group', 'aria-label': t(APP_ID, 'More') } }, tools(view, h))
+			: null,
+	]
+}
 
 /**
  * Actions below the invoice, like the buttons of a dialog: the keyboard
@@ -44,15 +86,7 @@ export function viewerBar(view, h) {
 				}, t(APP_ID, 'Original PDF'))
 			: null,
 		transferButton(view, h),
-		h('button', {
-			class: 'erechnung-viewer__ids',
-			// A name of its own; the tooltip says what it shows.
-			attrs: { type: 'button', 'aria-pressed': view.showIds ? 'true' : 'false', title: t(APP_ID, 'Shows the number of the European standard beside every field.') },
-			on: { click: view.onToggleIds },
-		}, t(APP_ID, 'X-ray')),
-		copyButton(view, h),
-		exportButton(view, h),
-		printButton(view, h),
+		...(view.beside ? more(view, h) : tools(view, h)),
 	])
 }
 

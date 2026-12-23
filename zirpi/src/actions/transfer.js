@@ -9,11 +9,11 @@
  */
 
 import { t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
-import { copyWhenReady, fetchAnswer } from '../copy.js'
+import { copyWhenReady } from '../copy.js'
 import { summaryPath } from '../paths.js'
 import { words } from './parts.js'
 import { clearNotices } from './state.js'
+import { summaryAnswer } from './summary.js'
 
 const APP_ID = 'zirpi'
 const PANEL_ID = 'erechnung-viewer-transfer'
@@ -42,7 +42,7 @@ export const transferMethods = {
 				return
 			}
 			this.transfersOf = path
-			const { transfers } = await fetchAnswer(generateUrl(path))
+			const { transfers } = await summaryAnswer(this)
 			if (this.transfersOf === path) {
 				this.transfers = usableTransfers(transfers)
 			}
@@ -129,8 +129,13 @@ export function transferPanel(view, h) {
 	if (!view.transferOpen || !view.transfers?.length) {
 		return null
 	}
+	const total = view.transfers.reduce((sum, form) => sum + form.rows.length, 0)
+	const done = view.transferCopied.length
 	return h('section', { class: 'erechnung-viewer__transfer', attrs: { id: PANEL_ID, 'aria-label': t(APP_ID, 'Fill in a transfer') } }, [
-		h('p', { class: 'erechnung-viewer__transfer-hint' }, t(APP_ID, 'Click a line to copy it, then paste it into your banking app.')),
+		// Whoever has copied a line knows how; from then on it counts.
+		done > 0
+			? h('p', { class: 'erechnung-viewer__transfer-hint erechnung-viewer__transfer-hint--progress' }, t(APP_ID, '{done} of {total} copied', { done, total }))
+			: h('p', { class: 'erechnung-viewer__transfer-hint' }, t(APP_ID, 'Click a line to copy it, then paste it into your banking app.')),
 		...view.transfers.map((form, i) => h('div', { key: i, class: 'erechnung-viewer__transfer-form' }, [
 			// A file with one invoice needs no name for it. With several, one
 			// transfer alone has to say which of them it pays.

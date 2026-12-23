@@ -35,17 +35,6 @@ export async function fetchAnswer(url, { fetchImpl = globalThis.fetch, token = g
 }
 
 /**
- * The text of that answer alone, for the copy button.
- *
- * @param {string} url see fetchAnswer()
- * @param {object} [env] see fetchAnswer()
- * @return {Promise<string>} the text
- */
-export async function fetchSummary(url, env) {
-	return (await fetchAnswer(url, env)).text
-}
-
-/**
  * Puts a text that is still on its way onto the clipboard.
  *
  * Browsers allow that only as part of a click. Waiting for the text first

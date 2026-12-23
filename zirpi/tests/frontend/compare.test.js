@@ -91,7 +91,8 @@ describe('the back button of the browser', () => {
 // both sides and says what its own button prints.
 describe('bar beside the PDF', () => {
 	const h = (tag, data, children) => ({ tag, data, children })
-	const bar = (beside) => component.render.call({
+	const bar = (beside, moreOpen = true) => component.render.call({
+		moreOpen,
 		documentUrl: '/x',
 		frameTitle: 't',
 		beside,
@@ -108,8 +109,21 @@ describe('bar beside the PDF', () => {
 		onToggleIds() {},
 		onCopy() {},
 		onPrint() {},
+		onMore() {},
 	}, h).children[1].children.filter(Boolean)
-	const print = (beside) => bar(beside).find((c) => c.data.class === 'erechnung-viewer__print').children
+	const print = (beside) => bar(beside).flatMap((c) => c.data.class === 'erechnung-viewer__tools' ? c.children : [c]).find((c) => c.data.class === 'erechnung-viewer__print').children
+
+	it('keeps the buttons of every invoice behind one, until it is pressed', () => {
+		const names = (children) => children.map((c) => c.data.class.replace('erechnung-viewer__', ''))
+		const closed = bar(true, false)
+		expect(names(closed)).toEqual(['beside-note', 'compare', 'more'])
+		expect(closed.at(-1).data.attrs['aria-expanded']).toBe('false')
+		const open = bar(true)
+		expect(names(open)).toEqual(['beside-note', 'compare', 'more', 'tools'])
+		expect(open[2].data.attrs['aria-controls']).toBe(open[3].data.attrs.id)
+		expect(names(open[3].children)).toEqual(['ids', 'copy', 'export', 'print'])
+		expect(names(bar(false))).not.toContain('more')
+	})
 
 	it('names the original PDF and the invoice data, and prints the invoice data', () => {
 		expect(bar(true).find((c) => c.data.class === 'erechnung-viewer__beside-note').children).toBe('Original PDF and invoice data, not checked against each other.')

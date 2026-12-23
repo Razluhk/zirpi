@@ -23,7 +23,7 @@ describe('viewer bar', () => {
 	})
 
 	it('gives every button the same look, and the same reaction to mouse and keyboard', () => {
-		const buttons = ['compare', 'pdf', 'pay', 'ids', 'copy', 'export', 'print']
+		const buttons = ['compare', 'pdf', 'pay', 'more', 'ids', 'copy', 'export', 'print']
 		for (const state of ['', ':focus-visible']) {
 			for (const button of buttons) {
 				expect(css, `${button}${state}`).toMatch(new RegExp(`^\\.erechnung-viewer__${button}${state}(,| \\{)$`, 'm'))

@@ -94,6 +94,7 @@ export function forgetRuns(view) {
 	view.exportRun += 1
 	view.exportState = ''
 	resetCopy(view)
+	view.summary = null
 	view.transfersOf = ''
 	Object.assign(view, noTransfers())
 }

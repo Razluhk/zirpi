@@ -109,6 +109,17 @@ describe('transfer panel', () => {
 		expect(last(['0-0', '0-1', '1-0'])).toEqual(['erechnung-viewer__done', null])
 	})
 
+	it('says how many lines are copied, over all transfers', async () => {
+		vi.stubGlobal('navigator', { clipboard: { writeText: async () => {} } })
+		const self = viewer({ transfers: [form, form], transferOpen: true })
+		const hint = () => transferPanel(self, h).children[0].children
+		expect(hint()).toContain('Click a line')
+		await copyRow(self, '0-0', form.rows[0])
+		await copyRow(self, '0-0', form.rows[0])
+		await copyRow(self, '1-1', form.rows[1])
+		expect(hint()).toBe('2 of 4 copied')
+	})
+
 	it('offers the value to select where the browser does not copy', async () => {
 		vi.stubGlobal('navigator', {})
 		const self = viewer({ transfers: [form] })

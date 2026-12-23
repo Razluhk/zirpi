@@ -6,12 +6,10 @@
  */
 
 import { t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
-import { fetchAnswer } from '../copy.js'
-import { summaryPath } from '../paths.js'
 import { saveTable, tableName } from '../table.js'
 import { notice, words } from './parts.js'
 import { clearNotices } from './state.js'
+import { summaryAnswer } from './summary.js'
 
 const APP_ID = 'zirpi'
 
@@ -29,7 +27,7 @@ export const exportMethods = {
 		const run = ++this.exportRun
 		this.exportState = 'busy'
 		try {
-			const { table } = await fetchAnswer(generateUrl(summaryPath(this.fileid, this.etag)))
+			const { table } = await summaryAnswer(this)
 			if (run !== this.exportRun) {
 				return
 			}
