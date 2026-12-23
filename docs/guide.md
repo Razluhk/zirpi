@@ -41,7 +41,7 @@ Below the invoice:
 | Button | What it does |
 |---|---|
 | **Fill in a transfer** | Copies payee, IBAN and amount one by one |
-| **Compare with PDF** | Shows the PDF next to the invoice (screens from 1200 pixels). Whether both say the same is for you to check. |
+| **Compare with PDF** | Shows the PDF next to the invoice (screens from 1200 pixels). Whether both say the same is for you to check. **More** holds the other buttons then. |
 | **Copy summary** | A few lines of text for a mail or a ticket, without bank details |
 | **Export CSV** | A table for your spreadsheet |
 | **X-ray** | Shows the number each field has in the European standard, such as BT-1 |
@@ -54,7 +54,8 @@ Below the invoice:
 > shows what the invoice says. It cannot tell whether it is genuine.
 
 - **At the computer:** click **Fill in a transfer**, then a line to copy it, and
-  paste it into your online banking. A check mark shows what is done.
+  paste it into your online banking. A check mark shows what is done, and
+  the line at the top counts along.
 - **With the phone beside it:** scan the GiroCode with your banking app.
 - **On the phone itself:** tap and hold a value at the top of the payment
   section and choose **Copy**.
@@ -166,13 +167,13 @@ The user is the one your web server runs as: `www-data` on Debian and Ubuntu,
 <details>
 <summary>By hand, without the App Store</summary>
 
-Download `zirpi-1.7.0.tar.gz` from the
+Download `zirpi-1.8.0.tar.gz` from the
 [releases](https://github.com/Razluhk/zirpi/releases) and unpack it into the
 folder `apps`:
 
 ```
 cd /var/www/nextcloud
-sudo tar -xzf /tmp/zirpi-1.7.0.tar.gz -C apps
+sudo tar -xzf /tmp/zirpi-1.8.0.tar.gz -C apps
 sudo chown -R www-data:www-data apps/zirpi
 sudo -E -u www-data php occ app:enable zirpi
 ```

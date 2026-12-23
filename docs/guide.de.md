@@ -42,7 +42,7 @@ Unter der Rechnung:
 | Knopf | Was er macht |
 |---|---|
 | **Überweisung ausfüllen** | Kopiert Empfänger, IBAN und Betrag einzeln |
-| **Mit PDF vergleichen** | Zeigt das PDF neben der Rechnung (Bildschirme ab 1200 Pixel). Ob beide dasselbe sagen, prüfen Sie. |
+| **Mit PDF vergleichen** | Zeigt das PDF neben der Rechnung (Bildschirme ab 1200 Pixel). Ob beide dasselbe sagen, prüfen Sie. **Mehr** enthält dann die anderen Knöpfe. |
 | **Zusammenfassung kopieren** | Ein paar Zeilen Text für eine Mail oder ein Ticket, ohne Bankdaten |
 | **CSV exportieren** | Eine Tabelle für Excel und Co. |
 | **Röntgenblick** | Zeigt die Nummer jedes Feldes in der europäischen Norm, etwa BT-1 |
@@ -57,7 +57,7 @@ Unter der Rechnung:
 
 - **Am Computer:** auf **Überweisung ausfüllen** klicken, dann auf eine Zeile, um
   sie zu kopieren, und im Online-Banking einfügen. Ein Haken zeigt, was erledigt
-  ist.
+  ist, und die Zeile oben zählt mit.
 - **Mit dem Handy daneben:** den GiroCode mit der Banking-App scannen.
 - **Auf dem Handy selbst:** oben im Zahlungsabschnitt einen Wert gedrückt halten
   und **Kopieren** wählen.
@@ -173,13 +173,13 @@ Ubuntu, `apache` bei Fedora und CentOS, `http` bei Arch, `wwwrun` bei openSUSE.
 <details>
 <summary>Von Hand, ohne App Store</summary>
 
-`zirpi-1.7.0.tar.gz` von den
+`zirpi-1.8.0.tar.gz` von den
 [Releases](https://github.com/Razluhk/zirpi/releases) herunterladen und in den
 Ordner `apps` entpacken:
 
 ```
 cd /var/www/nextcloud
-sudo tar -xzf /tmp/zirpi-1.7.0.tar.gz -C apps
+sudo tar -xzf /tmp/zirpi-1.8.0.tar.gz -C apps
 sudo chown -R www-data:www-data apps/zirpi
 sudo -E -u www-data php occ app:enable zirpi
 ```

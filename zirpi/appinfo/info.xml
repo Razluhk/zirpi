@@ -36,7 +36,7 @@ choose "Show e-invoice" in the menu of the file. Zirpi has no icon in the app me
 * **Europe (EN 16931):** XRechnung, Peppol BIS, ZUGFeRD 2, Factur-X
 * **Italy:** FatturaPA, also signed (.p7m)
 * **Poland:** KSeF FA(3)
-* **Austria:** ebInterface 6.1
+* **Austria:** ebInterface 4.0 - 6.1
 * **Spain:** Facturae 3.2, also signed (.xsig)
 
 ### Good to know
@@ -70,7 +70,7 @@ Symbol im App-Menü hat Zirpi nicht.
 * **Europa (EN 16931):** XRechnung, Peppol BIS, ZUGFeRD 2, Factur-X
 * **Italien:** FatturaPA, auch signiert (.p7m)
 * **Polen:** KSeF FA(3)
-* **Österreich:** ebInterface 6.1
+* **Österreich:** ebInterface 4.0 - 6.1
 * **Spanien:** Facturae 3.2, auch signiert (.xsig)
 
 ### Gut zu wissen
@@ -106,7 +106,7 @@ fichier. Zirpi n'a pas d'icône dans le menu des applications.
 * **Europe (EN 16931) :** Factur-X, XRechnung, Peppol BIS, ZUGFeRD 2
 * **Italie :** FatturaPA, aussi signée (.p7m)
 * **Pologne :** KSeF FA(3)
-* **Autriche :** ebInterface 6.1
+* **Autriche :** ebInterface 4.0 - 6.1
 * **Espagne :** Facturae 3.2, aussi signée (.xsig)
 
 ### Bon à savoir
@@ -143,7 +143,7 @@ pictogram in het app-menu.
 * **Europa (EN 16931):** Peppol BIS, XRechnung, ZUGFeRD 2, Factur-X
 * **Italië:** FatturaPA, ook ondertekend (.p7m)
 * **Polen:** KSeF FA(3)
-* **Oostenrijk:** ebInterface 6.1
+* **Oostenrijk:** ebInterface 4.0 - 6.1
 * **Spanje:** Facturae 3.2, ook ondertekend (.xsig)
 
 ### Goed om te weten
@@ -179,7 +179,7 @@ icono en el menú de aplicaciones.
 * **Europa (EN 16931):** Peppol BIS, XRechnung, ZUGFeRD 2, Factur-X
 * **Italia:** FatturaPA, también firmada (.p7m)
 * **Polonia:** KSeF FA(3)
-* **Austria:** ebInterface 6.1
+* **Austria:** ebInterface 4.0 - 6.1
 
 ### Conviene saber
 
@@ -213,7 +213,7 @@ un'icona nel menu delle applicazioni.
 * **Italia:** FatturaPA, anche firmata (.p7m)
 * **Europa (EN 16931):** Peppol BIS, XRechnung, ZUGFeRD 2, Factur-X
 * **Polonia:** KSeF FA(3)
-* **Austria:** ebInterface 6.1
+* **Austria:** ebInterface 4.0 - 6.1
 * **Spagna:** Facturae 3.2, anche firmata (.xsig)
 
 ### Buono a sapersi
@@ -248,7 +248,7 @@ aplikacji.
 * **Polska:** KSeF FA(3)
 * **Europa (EN 16931):** Peppol BIS, XRechnung, ZUGFeRD 2, Factur-X
 * **Włochy:** FatturaPA, także podpisana (.p7m)
-* **Austria:** ebInterface 6.1
+* **Austria:** ebInterface 4.0 - 6.1
 * **Hiszpania:** Facturae 3.2, także podpisana (.xsig)
 
 ### Warto wiedzieć
