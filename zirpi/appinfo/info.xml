@@ -260,7 +260,7 @@ aplikacji.
   hiszpański, włoski.
 * Aplikacja Viewer, dostarczana z Nextcloud, musi być włączona.
 ]]></description>
-    <version>1.7.0</version>
+    <version>1.8.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Razluhk</author>
     <namespace>Zirpi</namespace>
