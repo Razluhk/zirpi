@@ -39,13 +39,13 @@ Użytkownik to ten, z którego korzysta serwer WWW: `www-data` w Debianie i Ubun
 <summary>Ręcznie, bez sklepu z aplikacjami</summary>
 
 **Bez sklepu z aplikacjami,** gdy serwer nie ma do niego dostępu: pobierz
-`zirpi-1.7.0.tar.gz` ze strony
+`zirpi-1.8.0.tar.gz` ze strony
 [releases](https://github.com/Razluhk/zirpi/releases) i rozpakuj do folderu
 `apps`:
 
 ```
 cd /var/www/nextcloud
-sudo tar -xzf /tmp/zirpi-1.7.0.tar.gz -C apps
+sudo tar -xzf /tmp/zirpi-1.8.0.tar.gz -C apps
 sudo chown -R www-data:www-data apps/zirpi
 sudo -E -u www-data php occ app:enable zirpi
 ```

@@ -41,13 +41,13 @@ L'utilisateur est celui de votre serveur web : `www-data` sous Debian et Ubuntu,
 <summary>À la main, sans le magasin d'applications</summary>
 
 **Sans le magasin d'applications,** si le serveur ne peut pas le joindre :
-téléchargez `zirpi-1.7.0.tar.gz` depuis les
+téléchargez `zirpi-1.8.0.tar.gz` depuis les
 [releases](https://github.com/Razluhk/zirpi/releases) et décompressez-le dans le
 dossier `apps` :
 
 ```
 cd /var/www/nextcloud
-sudo tar -xzf /tmp/zirpi-1.7.0.tar.gz -C apps
+sudo tar -xzf /tmp/zirpi-1.8.0.tar.gz -C apps
 sudo chown -R www-data:www-data apps/zirpi
 sudo -E -u www-data php occ app:enable zirpi
 ```

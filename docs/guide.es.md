@@ -39,13 +39,13 @@ Fedora y CentOS, `http` en Arch, `wwwrun` en openSUSE.
 <summary>A mano, sin la tienda de aplicaciones</summary>
 
 **Sin la tienda de aplicaciones,** si el servidor no puede acceder a ella:
-descargue `zirpi-1.7.0.tar.gz` desde las
+descargue `zirpi-1.8.0.tar.gz` desde las
 [releases](https://github.com/Razluhk/zirpi/releases) y descomprímalo en la
 carpeta `apps`:
 
 ```
 cd /var/www/nextcloud
-sudo tar -xzf /tmp/zirpi-1.7.0.tar.gz -C apps
+sudo tar -xzf /tmp/zirpi-1.8.0.tar.gz -C apps
 sudo chown -R www-data:www-data apps/zirpi
 sudo -E -u www-data php occ app:enable zirpi
 ```
