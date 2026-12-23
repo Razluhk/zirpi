@@ -5,6 +5,12 @@ All notable changes to this app are documented here. The format follows
 
 ## 1.8.0 - not released yet
 
+### Added
+
+- The line above the invoice number names the national rules a UBL or CII invoice
+  follows: NLCIUS, CIUS-RO, CIUS-PT, HR CIUS, SRBDT, OIOUBL, UBL.BE and
+  EXTENDED-CTC-FR. Such invoices were read before, without a name.
+
 ### Fixed
 
 - On a wide screen the German headings of the VAT breakdown no longer break in

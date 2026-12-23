@@ -22,6 +22,18 @@ use OCA\Zirpi\Service\Detector;
  * one part of the page.
  */
 trait HeaderPart {
+    /** What the specification identifier (BT-24) of a country's rules for UBL and CII looks like => their name. */
+    private const NATIONAL_RULES = [
+        '~urn:fdc:nen\.nl:nlcius:v([\d.]+)~i' => 'NLCIUS',
+        '~urn:efactura\.mfinante\.ro:CIUS-RO:([\d.]+)~i' => 'CIUS-RO',
+        '~urn:feap\.gov\.pt:CIUS-PT:([\d.]+)~i' => 'CIUS-PT',
+        '~urn:mfin\.gov\.hr:cius-(\d+)~i' => 'HR CIUS',
+        '~urn:mfin\.gov\.rs:srbdt:(\d+)~i' => 'SRBDT',
+        '~^OIOUBL-([\d.]+)~i' => 'OIOUBL',
+        '~urn:UBL\.BE:~i' => 'UBL.BE',
+        '~:extended-ctc-fr$~iD' => 'EXTENDED-CTC-FR',
+    ];
+
     /**
      * What a reader looks for first, in one line under the title: invoice
      * date, due date and purchase order. Seller and buyer follow as cards,
@@ -267,6 +279,11 @@ trait HeaderPart {
         }
         if (str_contains($lower, 'peppol.eu:2017:poacc:billing:3.0')) {
             return 'Peppol BIS 3.0';
+        }
+        foreach (self::NATIONAL_RULES as $pattern => $name) {
+            if (preg_match($pattern, $spec, $v) === 1) {
+                return trim($name . ' ' . ($v[1] ?? ''));
+            }
         }
         $profile = match (true) {
             str_ends_with($lower, ':minimum') => 'MINIMUM',

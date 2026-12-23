@@ -494,6 +494,20 @@ $label = static function (string $page): string {
 };
 $maxUbl = (string)file_get_contents(TESTS_ROOT . '/fixtures/ubl/maxRechnung_ubl.xml');
 check($label($peppolPage) === 'Peppol BIS 3.0', 'Peppol BIS is named');
+foreach ([
+    'urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0' => 'NLCIUS 1.0',
+    'urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:1.0.1' => 'CIUS-RO 1.0.1',
+    'urn:cen.eu:en16931:2017#compliant#urn:feap.gov.pt:CIUS-PT:2.1.1' => 'CIUS-PT 2.1.1',
+    'urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0' => 'HR CIUS 2025',
+    'urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022#conformant#urn:mfin.gov.rs:srbdtext:2022' => 'SRBDT 2022',
+    'OIOUBL-2.1' => 'OIOUBL 2.1',
+    'urn:cen.eu:en16931:2017#conformant#urn:UBL.BE:1.0.0.20180214' => 'UBL.BE',
+    'urn:cen.eu:en16931:2017#conformant#urn.cpro.gouv.fr:1p0:extended-ctc-fr' => 'EXTENDED-CTC-FR',
+    'urn:example:unknown-rules' => '',
+] as $identifier => $name) {
+    $national = (string)preg_replace('~(<cbc:CustomizationID>)[^<]*~', '${1}' . $identifier, $maxUbl);
+    check($label((new HtmlRenderer($german))->render($reader->read($national), ['name' => 'x.xml'], 'light')) === $name, 'the rules of a country are named: ' . ($name === '' ? 'unknown, no name' : $name));
+}
 check($label((new HtmlRenderer($german))->render($reader->read(str_replace('#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0', '', $maxUbl)), ['name' => 'x.xml'], 'light')) === 'EN 16931', 'plain EN 16931 is named');
 $facturX = (new HtmlRenderer($german))->render($reader->read(str_replace('#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0', '#conformant#urn:factur-x.eu:1p0:extended', $maxUbl)), ['name' => 'r.pdf', 'embedded' => 'factur-x.xml'], 'light');
 check($label($facturX) === 'Factur-X EXTENDED', 'Factur-X with its profile, from the attachment name');
