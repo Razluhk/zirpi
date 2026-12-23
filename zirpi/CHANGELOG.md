@@ -18,6 +18,8 @@ All notable changes to this app are documented here. The format follows
 
 ### Fixed
 
+- A click on an XML invoice right after the file list has loaded opens the
+  invoice. The app did not know yet that it was one, and the text editor came up.
 - On a wide screen the German headings of the VAT breakdown no longer break in
   the middle of a word when an exemption reason stands beside them.
 

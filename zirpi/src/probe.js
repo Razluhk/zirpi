@@ -106,11 +106,12 @@ export function probeKey(node) {
  * @param {object} options what to call and how long to wait
  * @param {function(string[]): Promise<object>} options.fetchFormats ids => {id: format}; must reject when the request failed
  * @param {function(object, string): void} options.onResult called per node with its format
+ * @param {function(object): void} [options.onUnanswered] called per node the server gave no answer for
  * @param {number} [options.delay] milliseconds to collect a batch
  * @param {number} [options.retryAfter] milliseconds before a failed file is asked about again
- * @return {{formatOf: function(object): (string|undefined), request: function(object): void, isNewest: function(object): boolean}}
+ * @return {{formatOf: function(object): (string|undefined), request: function(object): void, isNewest: function(object): boolean, isAsking: function(object): boolean, settled: function(object): Promise<void>}}
  */
-export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, retryAfter = PROBE_RETRY_MS }) {
+export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, delay = PROBE_DELAY_MS, retryAfter = PROBE_RETRY_MS }) {
 	const formats = new Map()
 	const failedAt = new Map()
 	// Answers the server gave with the page, by file id, used once each.
@@ -127,6 +128,8 @@ export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, r
 	// server looked at, so their answer is worth nothing.
 	const inFlight = new Set()
 	const outdated = new Set()
+	// Who waits for an answer; told to look again after every request.
+	let waiting = []
 	let timer = null
 	let chain = Promise.resolve()
 
@@ -143,6 +146,13 @@ export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, r
 			outdated.add(before)
 		}
 		newestKey.set(id, key)
+	}
+
+	/** Lets everyone who waits look again. */
+	const wake = () => {
+		const ready = waiting
+		waiting = []
+		ready.forEach((resolve) => resolve())
 	}
 
 	const runBatch = async () => {
@@ -173,10 +183,12 @@ export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, r
 				// The rest of the batch is not sent into the same trouble.
 				const now = Date.now()
 				for (const key of batch.slice(i)) {
+					const node = outstanding.get(key)
 					failedAt.set(key, now)
 					outstanding.delete(key)
 					inFlight.delete(key)
 					outdated.delete(key)
+					onUnanswered(node)
 				}
 				return
 			}
@@ -198,6 +210,7 @@ export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, r
 					// The server could not read this file just now: like a
 					// failed request, but for this one file only.
 					failedAt.set(key, Date.now())
+					onUnanswered(node)
 					continue
 				}
 				const format = typeof answer[id] === 'string' ? answer[id] : 'none'
@@ -212,6 +225,7 @@ export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, r
 					console.error('zirpi: probe listener failed', error)
 				}
 			}
+			wake()
 		}
 	}
 
@@ -228,6 +242,7 @@ export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, r
 				// eslint-disable-next-line no-console -- the browser console is where an admin looks
 				console.error('zirpi: probe batch failed', error)
 			}).then(() => {
+				wake()
 				// A file the batch put back, to be asked about once more.
 				if (pending.size > 0) {
 					plan()
@@ -272,6 +287,24 @@ export function createProber({ fetchFormats, onResult, delay = PROBE_DELAY_MS, r
 		isNewest(node) {
 			const key = probeKey(node)
 			return key !== null && newestKey.get(String(node.fileid)) === key
+		},
+
+		/**
+		 * @param {object} node a Files node
+		 * @return {boolean} whether the server is still to answer for it
+		 */
+		isAsking(node) {
+			return outstanding.has(probeKey(node))
+		},
+
+		/**
+		 * @param {object} node a Files node
+		 * @return {Promise<void>} resolves when nothing is outstanding for it
+		 */
+		async settled(node) {
+			while (outstanding.has(probeKey(node))) {
+				await new Promise((resolve) => waiting.push(resolve))
+			}
 		},
 
 		request(node) {

@@ -8,6 +8,7 @@ import { emit } from '@nextcloud/event-bus'
 import { DefaultType, registerFileAction } from '@nextcloud/files'
 import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
+import { otherDefault } from './defaultClick.js'
 import { nodeIsEligible } from './eligibility.js'
 import InvoiceViewerComponent from './InvoiceViewerComponent.js'
 import { createProber, invoiceMime, P7M_MIME, PDF_MIME, SHOWN_FORMATS, XML_MIMES } from './probe.js'
@@ -82,20 +83,38 @@ async function fetchFormats(ids) {
 // emitted together in one go and Files renders once for all of them.
 let redraw = new Map()
 
+// Files whose click was taken before the answer was there, by id.
+const early = new Set()
+
+/**
+ * Lets Files draw the row of a file again.
+ *
+ * @param {object} node a Files node
+ */
+function queueRedraw(node) {
+	const first = redraw.size === 0
+	redraw.set(String(node.fileid), node)
+	if (first) {
+		Promise.resolve().then(flushRedraw)
+	}
+}
+
 const prober = createProber({
 	fetchFormats,
 	onResult(node, format) {
 		const id = String(node.fileid)
 		// A later answer of the same file replaces the earlier one, also when
-		// it says "no invoice": then the row has nothing new to show.
-		if (!SHOWN_FORMATS.includes(format)) {
+		// it says "no invoice": then the row has nothing new to show, unless
+		// it offers the invoice view since before the answer.
+		if (!early.delete(id) && !SHOWN_FORMATS.includes(format)) {
 			redraw.delete(id)
 			return
 		}
-		const first = redraw.size === 0
-		redraw.set(id, node)
-		if (first) {
-			Promise.resolve().then(flushRedraw)
+		queueRedraw(node)
+	},
+	onUnanswered(node) {
+		if (early.delete(String(node.fileid))) {
+			queueRedraw(node)
 		}
 	},
 })
@@ -145,10 +164,12 @@ if (sharedFile !== null) {
  * download forbidden by the share, empty or too large) cost no request.
  *
  * @param {string[]} mimes mime types this action covers
+ * @param {function(object): boolean} [takesEarly] whether the action also takes a file the answer is still out for
  * @return {function(object): boolean} the enabled() callback
  */
-function invoiceEnabled(mimes) {
-	return ({ nodes }) => {
+function invoiceEnabled(mimes, takesEarly = () => false) {
+	return (context) => {
+		const { nodes } = context
 		if (nodes?.length !== 1 || nodes[0].type !== 'file' || !mimes.includes(invoiceMime(nodes[0]))) {
 			return false
 		}
@@ -163,7 +184,11 @@ function invoiceEnabled(mimes) {
 		const format = prober.formatOf(nodes[0])
 		if (format === undefined) {
 			prober.request(nodes[0])
-			return false
+			if (!prober.isAsking(nodes[0]) || !takesEarly(context)) {
+				return false
+			}
+			early.add(String(nodes[0].fileid))
+			return true
 		}
 		return SHOWN_FORMATS.includes(format)
 	}
@@ -182,13 +207,36 @@ async function exec({ nodes }) {
 	return null
 }
 
+const XML_ACTION = 'zirpi:view'
+
+/** How long a click waits for the answer before the file opens as it would without the app. */
+const CLICK_WAIT_MS = 3000
+
+/**
+ * The click on an XML file. Right after the list has loaded nobody knows yet
+ * whether it is an invoice; the click then waits for the answer instead of
+ * opening an invoice in the text editor. A file that is none goes on to the
+ * action that would have taken it.
+ *
+ * @param {object} context what Files hands to a file action
+ * @return {Promise<boolean|null>} what the action that opened the file reports
+ */
+async function execClick(context) {
+	const node = context.nodes[0]
+	if (prober.isAsking(node)) {
+		await Promise.race([prober.settled(node), new Promise((resolve) => setTimeout(resolve, CLICK_WAIT_MS))])
+	}
+	const other = SHOWN_FORMATS.includes(prober.formatOf(node)) ? undefined : otherDefault(context, XML_ACTION)
+	return other ? other.exec(context) : exec(context)
+}
+
 /**
  * XML invoices: the invoice view is the default action. With a negative
  * order it takes the click before the Text app, which claims these mimes;
  * any other XML file keeps opening in the Text app.
  */
 registerFileAction({
-	id: 'zirpi:view',
+	id: XML_ACTION,
 	displayName: () => t(APP_ID, 'Show e-invoice'),
 	iconSvgInline: () => ICON,
 	// The Viewer's own "view" action has order 0, so any negative value wins
@@ -196,8 +244,9 @@ registerFileAction({
 	order: -100,
 	default: DefaultType.DEFAULT,
 	// A signed invoice (.p7m) opens the same way: no other app shows it.
-	enabled: invoiceEnabled([...XML_MIMES, P7M_MIME]),
-	exec,
+	// Before the answer only where the click has somewhere else to go.
+	enabled: invoiceEnabled([...XML_MIMES, P7M_MIME], (context) => otherDefault(context, XML_ACTION) !== undefined),
+	exec: execClick,
 })
 
 /**

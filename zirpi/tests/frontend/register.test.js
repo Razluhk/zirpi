@@ -20,6 +20,7 @@ vi.mock('@nextcloud/files', () => ({
 	DefaultType: { DEFAULT: 'default', HIDDEN: 'hidden' },
 	Permission: { READ: 1 },
 	registerFileAction: (action) => registered.push(action),
+	getFileActions: () => registered,
 }))
 vi.mock('@nextcloud/l10n', () => ({ t: (app, text) => text }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
@@ -286,6 +287,81 @@ describe('file actions', () => {
 			expect(said).toHaveBeenCalledTimes(1)
 			said.mockRestore()
 			expect(links).toEqual([])
+		})
+	})
+
+	// Until the answer is there, an XML file would open in the text editor.
+	describe('a click before the answer', () => {
+		const text = { id: 'text', default: 'default', order: 0, enabled: () => true, exec: vi.fn(async () => true) }
+		const answers = (formats) => globalThis.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ formats }) })
+		const opened = () => window.OCA.Viewer.openWith.mock.calls.length
+
+		beforeEach(() => {
+			registered.push(text)
+			text.exec.mockClear()
+			window.OCA.Viewer.openWith.mockClear()
+		})
+
+		afterEach(() => {
+			registered.splice(registered.indexOf(text), 1)
+		})
+
+		it('waits, and opens the invoice', async () => {
+			answers({ 901: 'cii' })
+			const nodes = [node('application/xml', 901)]
+			expect(byId('zirpi:view').enabled({ nodes })).toBe(true)
+			const click = byId('zirpi:view').exec({ nodes })
+			expect(opened()).toBe(0)
+			await vi.advanceTimersByTimeAsync(300)
+			await click
+			expect(opened()).toBe(1)
+			expect(text.exec).not.toHaveBeenCalled()
+		})
+
+		it('waits, and leaves a file that is no invoice to the text editor', async () => {
+			answers({ 902: 'none' })
+			const file = node('application/xml', 902)
+			const context = { nodes: [file], view: {} }
+			expect(byId('zirpi:view').enabled(context)).toBe(true)
+			const click = byId('zirpi:view').exec(context)
+			await vi.advanceTimersByTimeAsync(300)
+			expect(await click).toBe(true)
+			expect(text.exec).toHaveBeenCalledWith(context)
+			expect(opened()).toBe(0)
+			// The row offered the invoice view: it is drawn again without it.
+			expect(mocks.emit).toHaveBeenCalledWith('files:node:updated', file)
+			expect(byId('zirpi:view').enabled(context)).toBe(false)
+		})
+
+		it('does not wait for a server that fails, or takes too long', async () => {
+			globalThis.fetch.mockRejectedValueOnce(new Error('offline'))
+			const failed = { nodes: [node('application/xml', 903)] }
+			byId('zirpi:view').enabled(failed)
+			const first = byId('zirpi:view').exec(failed)
+			await vi.advanceTimersByTimeAsync(300)
+			await first
+			expect(text.exec).toHaveBeenCalledTimes(1)
+			expect(byId('zirpi:view').enabled(failed)).toBe(false)
+
+			let answer
+			globalThis.fetch.mockReturnValueOnce(new Promise((resolve) => {
+				answer = resolve
+			}))
+			const slow = { nodes: [node('application/xml', 904)] }
+			byId('zirpi:view').enabled(slow)
+			const second = byId('zirpi:view').exec(slow)
+			await vi.advanceTimersByTimeAsync(2900)
+			expect(text.exec).toHaveBeenCalledTimes(1)
+			await vi.advanceTimersByTimeAsync(200)
+			await second
+			expect(text.exec).toHaveBeenCalledTimes(2)
+			answer({ ok: true, json: async () => ({ formats: { 904: 'none' } }) })
+		})
+
+		it('leaves a PDF and its menu alone', () => {
+			const nodes = [node('application/pdf', 905)]
+			expect(byId('zirpi:view-pdf').enabled({ nodes })).toBe(false)
+			expect(byId('zirpi:view').enabled({ nodes })).toBe(false)
 		})
 	})
 
