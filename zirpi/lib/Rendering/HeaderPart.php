@@ -267,6 +267,9 @@ trait HeaderPart {
         $lower = strtolower($spec);
         switch ($model->format) {
             case Detector::FATTURAPA:
+                if ($spec === 'FSM10') {
+                    return 'FatturaPA semplificata';
+                }
                 return preg_match('/^FP[AR](\d)(\d)$/D', $spec, $v) === 1 ? "FatturaPA {$v[1]}.{$v[2]}" : 'FatturaPA';
             case Detector::KSEF:
                 return preg_match('/^(FA\s*\(\d+\))/', $spec, $v) === 1 ? 'KSeF ' . $v[1] : 'KSeF';

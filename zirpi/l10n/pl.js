@@ -175,6 +175,7 @@ OC.L10N.register(
         "Quantity": "Ilość",
         "Unit price (net)": "Cena jednostkowa (netto)",
         "Net amount": "Wartość (netto)",
+        "Amount with VAT": "Kwota z VAT",
         "Only the first %1$s of %2$s lines are shown.": "Wyświetlono tylko pierwsze %1$s z %2$s pozycji.",
         "Standard identifier": "Identyfikator standardowy",
         "Classification": "Klasyfikacja",

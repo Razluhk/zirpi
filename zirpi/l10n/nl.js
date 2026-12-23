@@ -175,6 +175,7 @@ OC.L10N.register(
         "Quantity": "Aantal",
         "Unit price (net)": "Eenheidsprijs (netto)",
         "Net amount": "Nettobedrag",
+        "Amount with VAT": "Bedrag incl. btw",
         "Only the first %1$s of %2$s lines are shown.": "Alleen de eerste %1$s van %2$s regels worden weergegeven.",
         "Standard identifier": "Standaardidentificatie",
         "Classification": "Classificatie",

@@ -190,6 +190,7 @@ section>details.fold:last-child,section>.sum:last-child{border-bottom:1px solid 
 :lang(pl) .thousands::before{content:"\A0"}
 .nw{white-space:nowrap}
 table.lines{font-size:14px}
+table.gross th:nth-child(3),table.gross td:nth-child(3),table.gross th:nth-child(4),table.gross td:nth-child(4){display:none}
 table.lines td{padding-block:11px}
 table.lines .item{font-size:15px;font-weight:600}
 table.lines thead th:first-child{overflow-wrap:normal;min-width:4.7ch}

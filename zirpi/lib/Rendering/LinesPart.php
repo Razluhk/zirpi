@@ -33,9 +33,12 @@ trait LinesPart {
                 : $this->t('The invoice has no lines.');
             return $html . '<p class="empty">' . $this->e($text) . '</p></section>';
         }
-        $this->lineLabels = [$this->t('Line'), $this->t('Item'), $this->t('Quantity'), $this->t('Unit price (net)'), $this->t('VAT'), $this->t('Net amount')];
-        $lineIds = ['BT-126', 'BT-153', 'BT-129', 'BT-146', 'BT-151, BT-152', 'BT-131'];
-        $html .= '<div class="scroll"><table class="lines"><thead><tr>';
+        // A simplified Italian invoice gives its line amounts with VAT, and
+        // neither a quantity nor a price: those two columns are not shown.
+        $gross = $lines[0]->value('NAT-GROSS') !== null;
+        $this->lineLabels = [$this->t('Line'), $this->t('Item'), $this->t('Quantity'), $this->t('Unit price (net)'), $this->t('VAT'), $gross ? $this->t('Amount with VAT') : $this->t('Net amount')];
+        $lineIds = ['BT-126', 'BT-153', 'BT-129', 'BT-146', 'BT-151, BT-152', $gross ? '' : 'BT-131'];
+        $html .= '<div class="scroll"><table class="lines' . ($gross ? ' gross' : '') . '"><thead><tr>';
         foreach ($this->lineLabels as $i => $label) {
             $html .= '<th scope="col"' . ($i >= 2 ? ' class="num"' : '') . '>' . $this->e($label) . $this->bt($lineIds[$i]) . '</th>';
         }
@@ -108,7 +111,7 @@ trait LinesPart {
             . $this->cell($this->e($quantity), true)
             . $this->cell($this->e($unitPrice), true)
             . $this->cell($vatCell, true)
-            . $this->cell('<span class="lbl">' . $this->e($this->lineLabels[5]) . '</span><span class="val">' . $this->e($this->format->amount($line->value('BT-131'), $this->currency)) . '</span>', true)
+            . $this->cell('<span class="lbl">' . $this->e($this->lineLabels[5]) . '</span><span class="val">' . $this->e($this->format->amount($line->value('NAT-GROSS') ?? $line->value('BT-131'), $this->currency)) . '</span>', true)
             . '</tr>';
         foreach ($line->childrenOf('BG-DEX-01') as $child) {
             $html .= $this->lineRows($child, $depth + 1, $count);

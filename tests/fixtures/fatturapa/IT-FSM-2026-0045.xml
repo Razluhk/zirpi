@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented sample invoice for the tests of Zirpi (simplified FatturaPA, FSM10). All names, numbers and addresses are made up. -->
+<p:FatturaElettronicaSemplificata versione="FSM10" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.0">
+	<FatturaElettronicaHeader>
+		<DatiTrasmissione>
+			<IdTrasmittente>
+				<IdPaese>IT</IdPaese>
+				<IdCodice>01234567897</IdCodice>
+			</IdTrasmittente>
+			<ProgressivoInvio>00045</ProgressivoInvio>
+			<FormatoTrasmissione>FSM10</FormatoTrasmissione>
+			<CodiceDestinatario>0000000</CodiceDestinatario>
+			<PECDestinatario>fatture@bottega.example</PECDestinatario>
+		</DatiTrasmissione>
+		<CedentePrestatore>
+			<IdFiscaleIVA>
+				<IdPaese>IT</IdPaese>
+				<IdCodice>01234567897</IdCodice>
+			</IdFiscaleIVA>
+			<CodiceFiscale>01234567897</CodiceFiscale>
+			<Denominazione>Officina Esempio Srl</Denominazione>
+			<Sede>
+				<Indirizzo>Via dell'Esempio</Indirizzo>
+				<NumeroCivico>12</NumeroCivico>
+				<CAP>00184</CAP>
+				<Comune>Roma</Comune>
+				<Provincia>RM</Provincia>
+				<Nazione>IT</Nazione>
+			</Sede>
+			<IscrizioneREA>
+				<Ufficio>RM</Ufficio>
+				<NumeroREA>1234567</NumeroREA>
+				<StatoLiquidazione>LN</StatoLiquidazione>
+			</IscrizioneREA>
+			<RegimeFiscale>RF01</RegimeFiscale>
+		</CedentePrestatore>
+		<CessionarioCommittente>
+			<IdentificativiFiscali>
+				<IdFiscaleIVA>
+					<IdPaese>IT</IdPaese>
+					<IdCodice>09876543217</IdCodice>
+				</IdFiscaleIVA>
+			</IdentificativiFiscali>
+			<AltriDatiIdentificativi>
+				<Nome>Maria</Nome>
+				<Cognome>Esempio</Cognome>
+				<Sede>
+					<Indirizzo>Piazza Prova 3</Indirizzo>
+					<CAP>20121</CAP>
+					<Comune>Milano</Comune>
+					<Provincia>MI</Provincia>
+					<Nazione>IT</Nazione>
+				</Sede>
+			</AltriDatiIdentificativi>
+		</CessionarioCommittente>
+	</FatturaElettronicaHeader>
+	<FatturaElettronicaBody>
+		<DatiGenerali>
+			<DatiGeneraliDocumento>
+				<TipoDocumento>TD07</TipoDocumento>
+				<Divisa>EUR</Divisa>
+				<Data>2026-12-11</Data>
+				<Numero>S-2026-0045</Numero>
+			</DatiGeneraliDocumento>
+		</DatiGenerali>
+		<DatiBeniServizi>
+			<Descrizione>Cambio olio</Descrizione>
+			<Importo>122.00</Importo>
+			<DatiIVA>
+				<Imposta>22.00</Imposta>
+				<Aliquota>22.00</Aliquota>
+			</DatiIVA>
+		</DatiBeniServizi>
+		<DatiBeniServizi>
+			<Descrizione>Rimborso spese</Descrizione>
+			<Importo>30.50</Importo>
+			<DatiIVA>
+				<Imposta>0.00</Imposta>
+				<Aliquota>0.00</Aliquota>
+			</DatiIVA>
+			<Natura>N1</Natura>
+			<RiferimentoNormativo>art. 15 DPR 633/72</RiferimentoNormativo>
+		</DatiBeniServizi>
+	</FatturaElettronicaBody>
+</p:FatturaElettronicaSemplificata>

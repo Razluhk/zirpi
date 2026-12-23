@@ -36,7 +36,7 @@ foreach (glob(TESTS_ROOT . '/fixtures/fatturapa/*.xml') ?: [] as $file) {
     $fpCount += count($models);
     $fpGuard->check((new HtmlRenderer($fpEnglish))->renderAll($models, ['name' => basename($file)], 'light'));
 }
-check($fpCount === 4, "the three example files hold four invoices (got {$fpCount})");
+check($fpCount === 5, "the four example files hold five invoices (got {$fpCount})");
 
 // Between businesses (FPR12): parties, references, two VAT rates, transfer.
 $fpr = $fpReader->read($fpFile('IT-FPR-2026-0042'));
@@ -119,7 +119,8 @@ check(DecimalAmount::sum(['0.1', '0.2']) === '0.3' && DecimalAmount::sum(['-1.50
 // Detection: a FatturaPA root is recognised, other Italian roots are not.
 $fpDetector = new Detector();
 check($fpDetector->detect('<p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12"/>') === Detector::FATTURAPA, 'FatturaElettronica is detected');
-check($fpDetector->detect('<p:FatturaElettronicaSemplificata xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.0"/>') === Detector::NONE, 'the simplified invoice is not offered yet');
+check($fpDetector->detect('<p:FatturaElettronicaSemplificata xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.0"/>') === Detector::FATTURAPA, 'the simplified invoice is detected');
+check($fpDetector->detect('<p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.0"/>') === Detector::NONE, 'the ordinary root in the namespace of the simplified invoice is not');
 
 // Bounds: at most MAX_BODIES invoices per file, and one line budget per page.
 $fpBody = '<FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa><Data>2026-12-01</Data><Numero>X</Numero></DatiGeneraliDocumento></DatiGenerali>'
@@ -229,3 +230,20 @@ check($faRounded->value('BG-22/BT-114') === '0.01' && !str_contains($faRoundedTe
 
 $faAdvance = $faRead(['<TipoDocumento>TD01</TipoDocumento>' => '<TipoDocumento>TD02</TipoDocumento>']);
 check($faAdvance->value('BT-3') === '386' && str_contains($faText($faAdvance), 'Prepayment invoice'), 'an advance invoice (TD02) has its type in words');
+
+// Simplified invoice (fattura semplificata, FSM10). The fixture is invented
+// and valid against the official schema.
+$itSimpleXml = (string)file_get_contents(TESTS_ROOT . '/fixtures/fatturapa/IT-FSM-2026-0045.xml');
+$itSimple = (new InvoiceReader())->read($itSimpleXml);
+check($itSimple->value('BT-1') === 'S-2026-0045' && $itSimple->value('BT-2') === '2026-12-11' && $itSimple->value('BT-3') === '380' && $itSimple->value('BT-5') === 'EUR', 'FSM10: number, date, type and currency');
+check($itSimple->value('BG-4/BT-27') === 'Officina Esempio Srl' && $itSimple->value('BG-4/BT-31') === 'IT01234567897' && $itSimple->value('BG-4/BG-5/BT-37') === 'Roma', 'FSM10: seller');
+check($itSimple->value('BG-7/BT-44') === 'Maria Esempio' && $itSimple->value('BG-7/BT-48') === 'IT09876543217' && $itSimple->value('BG-7/BT-49') === 'fatture@bottega.example', 'FSM10: buyer');
+check($itSimple->value('BG-22/BT-112') === '152.50' && $itSimple->value('BG-22/BT-110') === '22.00' && $itSimple->value('BG-22/BT-109') === null && $itSimple->value('BG-22/BT-115') === null, 'FSM10: the total is the sum of the lines, a net amount or an amount due is not invented');
+$itSimpleLines = $itSimple->all('BG-25');
+check(count($itSimpleLines) === 2 && $itSimpleLines[0]->value('NAT-GROSS') === '122.00' && $itSimpleLines[0]->value('BT-131') === null && $itSimpleLines[0]->value('BG-30/BT-152') === '22.00' && $itSimpleLines[1]->value('BG-30/BT-151') === 'Z', 'FSM10: a line amount with VAT is no net amount');
+$itSimplePage = (new HtmlRenderer(Translator::english()))->render($itSimple, ['name' => 'x.xml'], 'light');
+check(str_contains($itSimplePage, 'FatturaPA semplificata') && str_contains($itSimplePage, 'Amount with VAT') && !str_contains($itSimplePage, 'Net amount'), 'FSM10: the page names the format and heads the amounts as with VAT');
+$itRateOnly = (new InvoiceReader())->read(str_replace('<Imposta>22.00</Imposta>', '', $itSimpleXml));
+check($itRateOnly->value('BG-22/BT-110') === null && $itRateOnly->value('BG-22/BT-112') === '152.50', 'FSM10: no VAT total when a line gives only its rate');
+$itSimpleCredit = (new InvoiceReader())->read(str_replace(['TD07', '</DatiGeneraliDocumento>'], ['TD08', '</DatiGeneraliDocumento><DatiFatturaRettificata><NumeroFR>S-2026-0040</NumeroFR><DataFR>2026-12-01</DataFR><ElementiRettificati>Importo</ElementiRettificati></DatiFatturaRettificata>'], $itSimpleXml));
+check($itSimpleCredit->value('BT-3') === '381' && $itSimpleCredit->value('BG-3/BT-25') === 'S-2026-0040' && $itSimpleCredit->value('BG-3/BT-26') === '2026-12-01' && $itSimpleCredit->value('BG-1/BT-22') === 'Importo', 'FSM10: a credit note names the invoice it corrects');

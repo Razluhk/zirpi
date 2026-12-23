@@ -122,6 +122,9 @@ $ppTruth = static function (string $xml, int $index = 0): array {
                 $dates[] = $text('DataScadenzaPagamento', $instalment);
             }
             break;
+        case 'FatturaElettronicaSemplificata':
+            // Says nothing about payment.
+            break;
         case 'ebInterface':
             foreach ($all('PaymentMethod/UniversalBankTransaction/BeneficiaryAccount') as $account) {
                 $owns($text('BankAccountOwner', $account) ?? $text('Biller/Address/Name'), $text('IBAN', $account));

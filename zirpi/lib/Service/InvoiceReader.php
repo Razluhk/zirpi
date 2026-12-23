@@ -15,6 +15,7 @@ use OCA\Zirpi\Reader\EbInterfaceReader;
 use OCA\Zirpi\Reader\FacturaeReader;
 use OCA\Zirpi\Reader\FatturaPaReader;
 use OCA\Zirpi\Reader\KsefReader;
+use OCA\Zirpi\Reader\SimplifiedFatturaPaReader;
 use OCA\Zirpi\Reader\UblReader;
 
 /**
@@ -41,7 +42,8 @@ final class InvoiceReader {
     public function readAll(string $xml): array {
         [$doc, $format] = $this->loader->load($xml);
         if ($format === Detector::FATTURAPA) {
-            $models = (new FatturaPaReader())->readAll($doc);
+            $reader = $doc->documentElement?->localName === 'FatturaElettronicaSemplificata' ? new SimplifiedFatturaPaReader() : new FatturaPaReader();
+            $models = $reader->readAll($doc);
             if ($models === []) {
                 throw new ReaderException(ReaderException::NOT_INVOICE, 'FatturaPA without invoice body');
             }

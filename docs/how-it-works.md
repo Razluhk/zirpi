@@ -64,7 +64,9 @@ every value the reader takes over appears in the text the official
 stylesheet makes of the same file (`scripts/check-fatturapa-stylesheet.php`).
 Their publisher reserves all rights, so they are not part of this
 repository; the tests use invented invoices that are valid against the
-official schemas, signed copies included (`tests/fixtures/fatturapa/`).
+official schemas, signed copies included (`tests/fixtures/fatturapa/`). The
+simplified invoice (FSM10) gives its line amounts with VAT; the page heads them
+that way and does not work out a net amount the file leaves out.
 
 KSeF (Poland, FA(3)): all 26 example invoices of the Polish Ministry of
 Finance are read and displayed; the same script checks them from a folder

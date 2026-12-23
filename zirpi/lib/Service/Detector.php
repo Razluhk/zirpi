@@ -25,6 +25,7 @@ final class Detector {
     public const UBL_CREDITNOTE = 'ubl-creditnote';
     public const CII = 'cii';
     public const ZUGFERD1 = 'zugferd1';
+    /** Italian FatturaPA, the ordinary invoice and the simplified one (FSM10). */
     public const FATTURAPA = 'fatturapa';
     /** Polish KSeF structured invoice, logical structure FA(3). */
     public const KSEF = 'ksef';

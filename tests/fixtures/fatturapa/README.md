@@ -6,7 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 # FatturaPA examples
 
 Invented invoices, written for this repository and valid against the official
-schemas (`Schema_VFPR12_v1.2.4.xsd`, `Schema_VFPA12_v1.2.4.xsd`). All names,
+schemas (`Schema_VFPR12_v1.2.4.xsd`, `Schema_VFPA12_v1.2.4.xsd`,
+`Schema_VFSM10_v1.0.3.xsd`). All names,
 numbers and addresses are made up; the IBAN is the documentation example for
 Italy.
 
@@ -15,6 +16,7 @@ Italy.
 | `IT-FPR-2026-0042.xml` | Between businesses (FPR12): order, delivery note and time, VAT at 22 % and 10 %, credit transfer (MP05) |
 | `IT-FPA-2026-0043.xml` | To a public administration (FPA12): office code, commessa, CUP and CIG, split payment (EsigibilitaIVA S) |
 | `IT-FPR-2026-0044.xml` | Two invoices in one file, a person under the flat-rate scheme (RF19, Natura N2.2) as seller, cash (MP01), two instalments (MP05 and MP12) |
+| `IT-FSM-2026-0045.xml` | Simplified invoice (FSM10, TD07): line amounts with VAT, one line outside VAT (Natura N1), no payment details |
 
 `signed/` holds `IT-FPR-2026-0042.xml` signed with a throwaway certificate
 (`openssl cms -sign -binary -nodetach`): DER, DER with `-stream` (BER with
