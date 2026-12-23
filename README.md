@@ -69,9 +69,9 @@ outside service for it. It's made for reading, not for validating.
 | Europe | other invoices after the standard EN 16931 (UBL, CII) |
 | Germany | XRechnung 3.0 |
 | Germany, France | ZUGFeRD 2 and Factur-X, the PDF with the invoice inside |
-| Italy | FatturaPA 1.2, also signed (`.xml.p7m`) |
+| Italy | FatturaPA 1.2 and the simplified invoice, also signed (`.xml.p7m`) |
 | Poland | KSeF FA(3) |
-| Austria | ebInterface 6.1 |
+| Austria | ebInterface 4.0 to 6.1 |
 | Spain | Facturae 3.2 to 3.2.2, also signed (`.xsig`) |
 
 Yours is missing? [Tell me which one](https://github.com/Razluhk/zirpi/issues/new/choose).

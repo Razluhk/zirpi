@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented sample invoice for the tests of Zirpi (ebInterface 4.3). All names, numbers and accounts are made up; the IBAN is the documentation example of the Austrian banks. -->
+<Invoice xmlns="http://www.ebinterface.at/schema/4p3/" xmlns:eb="http://www.ebinterface.at/schema/4p3/" eb:GeneratingSystem="Zirpi test" eb:DocumentType="Invoice" eb:InvoiceCurrency="EUR" eb:DocumentTitle="Rechnung Frühjahrsservice" eb:Language="ger">
+	<InvoiceNumber>AT-2016-017</InvoiceNumber>
+	<InvoiceDate>2016-04-04</InvoiceDate>
+	<CancelledOriginalDocument>
+		<InvoiceNumber>AT-2016-016</InvoiceNumber>
+		<InvoiceDate>2016-04-01</InvoiceDate>
+	</CancelledOriginalDocument>
+	<Delivery>
+		<Date>2016-03-30</Date>
+	</Delivery>
+	<Biller>
+		<VATIdentificationNumber>ATU99999999</VATIdentificationNumber>
+		<FurtherIdentification eb:IdentificationType="FBNR">FN 123456 a</FurtherIdentification>
+		<Address>
+			<AddressIdentifier eb:AddressIdentifierType="GLN">9012345000004</AddressIdentifier>
+			<Name>Musterbau Wartung GmbH</Name>
+			<Street>Beispielgasse 7</Street>
+			<Town>Wien</Town>
+			<ZIP>1010</ZIP>
+			<Country eb:CountryCode="AT">Österreich</Country>
+			<Phone>+43 1 0000000</Phone>
+			<Email>rechnung@musterbau.example</Email>
+			<Contact>Erika Beispiel</Contact>
+			<AddressExtension>Stiege 2</AddressExtension>
+		</Address>
+	</Biller>
+	<InvoiceRecipient>
+		<VATIdentificationNumber>ATU88888888</VATIdentificationNumber>
+		<OrderReference>
+			<OrderID>B-2016-08</OrderID>
+		</OrderReference>
+		<Address>
+			<Name>Beispiel Handels GmbH</Name>
+			<Street>Testplatz 3</Street>
+			<Town>Graz</Town>
+			<ZIP>8010</ZIP>
+			<Country eb:CountryCode="AT">Österreich</Country>
+		</Address>
+		<BillersInvoiceRecipientID>K-0815</BillersInvoiceRecipientID>
+	</InvoiceRecipient>
+	<Details>
+		<ItemList>
+			<ListLineItem>
+				<PositionNumber>1</PositionNumber>
+				<Description>Service Heizungsanlage</Description>
+				<ArticleNumber eb:ArticleNumberType="BillersArticleNumber">S-200</ArticleNumber>
+				<Quantity eb:Unit="HUR">5</Quantity>
+				<UnitPrice eb:BaseQuantity="1">80.00</UnitPrice>
+				<VATRate eb:TaxCode="AT022">20</VATRate>
+				<AdditionalInformation>
+					<SerialNumber>HZ-77-01</SerialNumber>
+					<Weight eb:Unit="KGM">12.5</Weight>
+				</AdditionalInformation>
+				<LineItemAmount>400.00</LineItemAmount>
+			</ListLineItem>
+			<ListLineItem>
+				<PositionNumber>2</PositionNumber>
+				<Description>Einschulung</Description>
+				<Quantity eb:Unit="C62">1</Quantity>
+				<UnitPrice>50.00</UnitPrice>
+				<TaxExemption eb:TaxExemptionCode="B1">Steuerfrei laut Beispiel</TaxExemption>
+				<LineItemAmount>50.00</LineItemAmount>
+			</ListLineItem>
+		</ItemList>
+		<BelowTheLineItem>
+			<Description>Anzahlung</Description>
+			<LineItemAmount>100.00</LineItemAmount>
+			<Reason>am 15. März erhalten</Reason>
+		</BelowTheLineItem>
+	</Details>
+	<ReductionAndSurchargeDetails>
+		<Surcharge>
+			<BaseAmount>400.00</BaseAmount>
+			<Percentage>5</Percentage>
+			<Amount>20.00</Amount>
+			<Comment>Wochenendzuschlag</Comment>
+			<VATRate eb:TaxCode="AT022">20</VATRate>
+		</Surcharge>
+	</ReductionAndSurchargeDetails>
+	<Tax>
+		<VAT>
+			<VATItem>
+				<TaxedAmount>420.00</TaxedAmount>
+				<VATRate eb:TaxCode="AT022">20</VATRate>
+				<Amount>84.00</Amount>
+			</VATItem>
+			<VATItem>
+				<TaxedAmount>50.00</TaxedAmount>
+				<TaxExemption eb:TaxExemptionCode="B1">Steuerfrei laut Beispiel</TaxExemption>
+				<Amount>0.00</Amount>
+			</VATItem>
+		</VAT>
+		<OtherTax>
+			<Comment>Werbeabgabe</Comment>
+			<Amount>3.00</Amount>
+		</OtherTax>
+	</Tax>
+	<TotalGrossAmount>557.00</TotalGrossAmount>
+	<PayableAmount>457.00</PayableAmount>
+	<PaymentMethod>
+		<UniversalBankTransaction>
+			<BeneficiaryAccount>
+				<BIC>BKAUATWWXXX</BIC>
+				<IBAN>AT611904300234573201</IBAN>
+				<BankAccountOwner>Musterbau Wartung GmbH</BankAccountOwner>
+			</BeneficiaryAccount>
+			<PaymentReference>AT-2016-017</PaymentReference>
+		</UniversalBankTransaction>
+	</PaymentMethod>
+	<PaymentConditions>
+		<DueDate>2016-05-04</DueDate>
+	</PaymentConditions>
+	<Comment>Danke für den Auftrag</Comment>
+</Invoice>

@@ -73,13 +73,13 @@ table between the two, so the assignment of fields is my own; it is described
 in `zirpi/lib/Reader/KsefReader.php`. The tests use an invented invoice
 that is valid against the official schema (`tests/fixtures/ksef/`).
 
-ebInterface 6.1 (Austria) and Facturae 3.2.2 (Spain): no official binding to
-EN 16931 exists either; the assignment is described in
-`zirpi/lib/Reader/EbInterfaceReader.php` and `FacturaeReader.php`. The
-five ebInterface examples of the official repository are read and displayed
-(they carry no licence and are not part of this repository); for Facturae no
-official examples are published. The tests use invented invoices that are
-valid against the official schemas (`tests/fixtures/ebinterface/`,
+ebInterface (Austria) and Facturae 3.2.2 (Spain): no official binding to EN
+16931 exists either; the assignment is described in
+`zirpi/lib/Reader/EbInterfaceReader.php` and `FacturaeReader.php`. The 18
+ebInterface examples of the official repository, from 4.0 to 6.1, are read and
+displayed (they carry no licence and are not part of this repository); for
+Facturae no official examples are published. The tests use invented invoices
+that are valid against the official schemas (`tests/fixtures/ebinterface/`,
 `tests/fixtures/facturae/`).
 
 ## Rebuilding the reference files

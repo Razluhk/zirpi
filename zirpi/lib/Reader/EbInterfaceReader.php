@@ -14,17 +14,27 @@ use OCA\Zirpi\Model\Node;
 use OCA\Zirpi\Service\Detector;
 
 /**
- * Reads an Austrian ebInterface 6.1 invoice (the XML standard of AUSTRIAPRO,
- * accepted by e-rechnung.gv.at for invoices to the federal government) into
- * the EN 16931 model, so that the page, the key facts, the GiroCode, the
- * field numbers and printing work as for the other formats.
+ * Reads an Austrian ebInterface invoice (the XML standard of AUSTRIAPRO,
+ * accepted by e-rechnung.gv.at for invoices to the federal government),
+ * versions 4.0 to 6.1, into the EN 16931 model, so that the page, the key
+ * facts, the GiroCode, the field numbers and printing work as for the other
+ * formats.
  *
- * ebInterface 6.1 has no official binding to EN 16931 (version 7.0 is to
+ * The versions share most of their elements. Where one was renamed or moved,
+ * the lookups below name the newest first and say which versions the others
+ * belong to. Up to 4.3 the attributes are in the namespace of the invoice,
+ * from 5.0 on in none (attribute()).
+ *
+ * ebInterface has no official binding to EN 16931 (version 7.0 is to
  * bring one). The assignment here follows the meaning of the elements as the
  * schema and its documentation describe them and states only what the
  * invoice states, apart from the totals without VAT and of VAT, which are
  * added up from the VAT items. Fields without an EN 16931 term go into a
  * group of national details ("NAT"), shown under their ebInterface names.
+ *
+ * Up to 4.3 an invoice gives a VAT rate or the text of an exemption, but no
+ * VAT category. A rate above zero can only be the standard rate category of
+ * EN 16931 (S); for the rest the category stays open.
  */
 final class EbInterfaceReader {
     use XmlHelpers;
@@ -42,23 +52,62 @@ final class EbInterfaceReader {
     /** TaxCategoryCode (UNCL 5305) => VAT category of EN 16931; AA (lower rate) is a standard rate there. */
     private const CATEGORIES = ['AA' => 'S', 'S' => 'S', 'Z' => 'Z', 'E' => 'E', 'AE' => 'AE', 'K' => 'K', 'G' => 'G', 'O' => 'O', 'L' => 'L', 'M' => 'M'];
 
+    /** The namespace of the invoice, which names its version: .../schema/6p1/ */
+    private string $namespace = '';
+
     public function read(\DOMDocument $doc, string $format = Detector::EBINTERFACE): InvoiceModel {
         $root = $doc->documentElement;
         $this->xpath = new \DOMXPath($doc);
-        $this->xpath->registerNamespace(self::PREFIX, (string)$root?->namespaceURI);
+        $this->namespace = (string)$root?->namespaceURI;
+        $this->xpath->registerNamespace(self::PREFIX, $this->namespace);
         // NoPayment: the document says that nothing is to be paid.
-        $noPayment = $this->first('PaymentMethod/NoPayment', $root) !== null;
+        $noPayment = $this->paymentKind($this->first('PaymentMethod', $root)) === 'NoPayment';
         return new InvoiceModel(Detector::EBINTERFACE, new Node('invoice', 'invoice', null, [], $this->invoice($root)), noPayment: $noPayment);
+    }
+
+    /** An attribute, in no namespace (from 5.0 on) or in that of the invoice (up to 4.3). */
+    private function attribute(?\DOMElement $element, string $name): ?string {
+        $value = trim((string)$element?->getAttribute($name));
+        if ($value === '') {
+            $value = trim((string)$element?->getAttributeNS($this->namespace, $name));
+        }
+        return $value === '' ? null : $value;
+    }
+
+    /** "6.1" from http://www.ebinterface.at/schema/6p1/ */
+    private function version(): string {
+        return str_replace('p', '.', basename($this->namespace));
+    }
+
+    /** @return list<\DOMElement> the VAT items: TaxItem, up to 4.3 VATItem, in 4.0 Item */
+    private function vatItems(?\DOMElement $root): array {
+        return [...$this->all('Tax/TaxItem', $root), ...$this->all('Tax/VAT/VATItem', $root), ...$this->all('Tax/VAT/Item', $root)];
+    }
+
+    /**
+     * The VAT category and rate an element (a VAT item, a line, an allowance)
+     * states in itself or in its TaxItem.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function rate(\DOMElement $element): array {
+        $percent = $this->first('TaxItem/TaxPercent', $element) ?? $this->first('TaxPercent', $element);
+        if ($percent !== null) {
+            return [self::CATEGORIES[(string)$this->attribute($percent, 'TaxCategoryCode')] ?? null, trim($percent->textContent)];
+        }
+        // VATRate up to 4.3, TaxRate in 4.0.
+        $rate = $this->text('VATRate', $element) ?? $this->text('TaxRate', $element);
+        return [(float)$rate > 0 ? 'S' : null, $rate];
     }
 
     /** @return list<Node> */
     private function invoice(?\DOMElement $root): array {
-        $type = $root?->getAttribute('DocumentType') ?: null;
+        $type = $this->attribute($root, 'DocumentType');
         $out = [];
         $this->leaf($out, 'BT-1', $this->text('InvoiceNumber', $root));
         $this->leaf($out, 'BT-2', $this->date('InvoiceDate', $root));
         $this->leaf($out, 'BT-3', $type === null ? null : (self::DOCUMENT_TYPES[$type] ?? '380'));
-        $this->leaf($out, 'BT-5', $root?->getAttribute('InvoiceCurrency') ?: null);
+        $this->leaf($out, 'BT-5', $this->attribute($root, 'InvoiceCurrency'));
         $this->leaf($out, 'BT-9', $this->date('PaymentConditions/DueDate', $root));
         $this->leaf($out, 'BT-13', $this->text('InvoiceRecipient/OrderReference/OrderID', $root));
         $this->leaf($out, 'BT-14', $this->text('Biller/OrderReference/OrderID', $root));
@@ -66,7 +115,7 @@ final class EbInterfaceReader {
         $this->leaf($out, 'BT-19', $this->text('InvoiceRecipient/AccountingArea', $root));
         $this->leaf($out, 'BT-20', $this->terms($root));
 
-        $this->note($out, $root?->getAttribute('DocumentTitle') ?: null);
+        $this->note($out, $this->attribute($root, 'DocumentTitle'));
         // The groups of lines (ItemList) become one list; their texts stay as notes.
         foreach (['Details/HeaderDescription', 'Details/ItemList/HeaderDescription', 'Details/ItemList/FooterDescription', 'Comment', 'Details/FooterDescription'] as $path) {
             foreach ($this->all($path, $root) as $note) {
@@ -74,16 +123,21 @@ final class EbInterfaceReader {
             }
         }
         foreach ($this->all('AdditionalInformation', $root) as $info) {
-            $this->note($out, $this->join([$info->getAttribute('Key') ?: null, trim($info->textContent)], ': '));
+            $this->note($out, $this->join([$this->attribute($info, 'Key'), trim($info->textContent)], ': '));
         }
         $out[] = new Node('BG-2', 'PROCESS_CONTROL', null, [], [
-            new Node('BT-24', 'Specification_identifier', 'ebInterface 6.1'),
+            new Node('BT-24', 'Specification_identifier', 'ebInterface ' . $this->version()),
         ]);
         foreach ([...$this->all('CancelledOriginalDocument', $root), ...$this->all('RelatedDocument', $root)] as $related) {
             $children = [];
             $this->leaf($children, 'BT-25', $this->text('InvoiceNumber', $related));
             $this->leaf($children, 'BT-26', $this->date('InvoiceDate', $related));
             $this->group($out, 'BG-3', $children);
+        }
+        // In 4.0 the cancelled invoice is an attribute.
+        $cancelled = $this->attribute($root, 'CancelledOriginalDocument');
+        if ($cancelled !== null) {
+            $this->group($out, 'BG-3', [new Node('BT-25', 'BT-25', $cancelled)]);
         }
 
         $this->group($out, 'BG-4', $this->party($this->first('Biller', $root), 'seller'));
@@ -92,7 +146,7 @@ final class EbInterfaceReader {
         // owners the payment code takes the holder of the account it uses.
         $owners = array_values(array_unique(array_map(
             fn (\DOMElement $account): string => (string)$this->text('BankAccountOwner', $account),
-            $this->all('PaymentMethod/UniversalBankTransaction/BeneficiaryAccount', $root),
+            $this->accounts($this->first('PaymentMethod', $root)),
         )));
         if (count($owners) === 1 && $owners[0] !== '' && $owners[0] !== $this->text('Biller/Address/Name', $root)) {
             $this->group($out, 'BG-10', [new Node('BT-59', 'BT-59', $owners[0])]);
@@ -110,7 +164,7 @@ final class EbInterfaceReader {
             }
         }
         $this->group($out, 'BG-22', $this->totals($root));
-        foreach ($this->all('Tax/TaxItem', $root) as $item) {
+        foreach ($this->vatItems($root) as $item) {
             $this->group($out, 'BG-23', $this->vat($item));
         }
         $position = 0;
@@ -137,25 +191,26 @@ final class EbInterfaceReader {
             $out[] = new Node($seller ? 'BT-29' : 'BT-46', 'identifier', $known);
         }
         foreach ($this->all('Address/AddressIdentifier', $party) as $id) {
-            $kind = $id->getAttribute('AddressIdentifierType');
-            $scheme = ['GLN' => '0088', 'DUNS' => '0060'][$kind] ?? null;
+            $scheme = ['GLN' => '0088', 'DUNS' => '0060'][(string)$this->attribute($id, 'AddressIdentifierType')] ?? null;
             $out[] = new Node($seller ? 'BT-29' : 'BT-46', 'identifier', trim($id->textContent), $scheme === null ? [] : ['scheme_identifier' => $scheme]);
         }
         foreach ($this->all('FurtherIdentification', $party) as $id) {
-            $kind = $id->getAttribute('IdentificationType');
+            $kind = $this->attribute($id, 'IdentificationType');
             // The company register number (Firmenbuchnummer) is the legal registration.
-            if ($seller && $kind === 'FN') {
-                $this->leaf($out, 'BT-30', 'FN ' . trim($id->textContent));
+            if ($seller && ($kind === 'FN' || $kind === 'FBNR')) {
+                $this->leaf($out, 'BT-30', 'FN ' . preg_replace('~^FN\s*~', '', trim($id->textContent)));
                 continue;
             }
-            $out[] = new Node($seller ? 'BT-29' : 'BT-46', 'identifier', $this->join([$kind ?: null, trim($id->textContent)], ' '));
+            $out[] = new Node($seller ? 'BT-29' : 'BT-46', 'identifier', $this->join([$kind, trim($id->textContent)], ' '));
         }
         $vat = $this->text('VATIdentificationNumber', $party);
         // "00000000" is the placeholder for a party without a VAT number.
         $this->leaf($out, $seller ? 'BT-31' : 'BT-48', $vat === null || trim($vat, '0') === '' ? null : $vat);
         $this->group($out, $seller ? 'BG-5' : 'BG-8', $this->address($address, $seller ? 'seller' : 'buyer'));
         $contact = [];
-        $this->leaf($contact, $seller ? 'BT-41' : 'BT-56', $this->join([$this->text('Contact/Salutation', $party), $this->text('Contact/Name', $party)], ' '));
+        // Up to 4.3 the contact is one text in the address.
+        $person = $this->join([$this->text('Contact/Salutation', $party), $this->text('Contact/Name', $party)], ' ') ?? $this->text('Address/Contact', $party);
+        $this->leaf($contact, $seller ? 'BT-41' : 'BT-56', $person);
         $this->leaf($contact, $seller ? 'BT-42' : 'BT-57', $this->text('Contact/Phone', $party) ?? $this->text('Address/Phone', $party));
         $this->leaf($contact, $seller ? 'BT-43' : 'BT-58', $this->text('Contact/Email', $party) ?? $this->text('Address/Email', $party));
         $this->group($out, $seller ? 'BG-6' : 'BG-9', $contact);
@@ -174,11 +229,13 @@ final class EbInterfaceReader {
         ][$role];
         $out = [];
         $this->leaf($out, $ids[0], $this->text('Street', $place));
-        $this->leaf($out, $ids[1], $this->join([$this->text('POBox', $place) === null ? null : 'Postfach ' . $this->text('POBox', $place), $this->text('AdditionalInformation', $place)], ', '));
+        // AddressExtension up to 5.0.
+        $more = array_map(static fn (\DOMElement $e): string => trim($e->textContent), [...$this->all('AdditionalInformation', $place), ...$this->all('AddressExtension', $place)]);
+        $this->leaf($out, $ids[1], $this->join([$this->text('POBox', $place) === null ? null : 'Postfach ' . $this->text('POBox', $place), ...$more], ', '));
         $this->leaf($out, $ids[2], $this->text('Town', $place));
         $this->leaf($out, $ids[3], $this->text('ZIP', $place));
         $country = $this->first('Country', $place);
-        $this->leaf($out, $ids[4], $country === null ? null : ($country->getAttribute('CountryCode') ?: trim($country->textContent)));
+        $this->leaf($out, $ids[4], $country === null ? null : ($this->attribute($country, 'CountryCode') ?? trim($country->textContent)));
         return $out;
     }
 
@@ -190,12 +247,31 @@ final class EbInterfaceReader {
         $out = [];
         $this->leaf($out, 'BT-70', $this->text('Address/Name', $delivery));
         foreach ($this->all('Address/AddressIdentifier', $delivery) as $id) {
-            $scheme = ['GLN' => '0088', 'DUNS' => '0060'][$id->getAttribute('AddressIdentifierType')] ?? null;
+            $scheme = ['GLN' => '0088', 'DUNS' => '0060'][(string)$this->attribute($id, 'AddressIdentifierType')] ?? null;
             $out[] = new Node('BT-71', 'identifier', trim($id->textContent), $scheme === null ? [] : ['scheme_identifier' => $scheme]);
         }
         $this->leaf($out, 'BT-72', $this->date('Date', $delivery));
         $this->group($out, 'BG-15', $this->address($this->first('Address', $delivery), 'delivery'));
         return $out;
+    }
+
+    /**
+     * The payment method under its element name. In 4.0 it is the type of the
+     * element instead: xsi:type="eb:UniversalBankTransactionType".
+     */
+    private function paymentKind(?\DOMElement $method): ?string {
+        foreach (['UniversalBankTransaction', 'SEPADirectDebit', 'DirectDebit', 'PaymentCard', 'NoPayment', 'OtherPayment'] as $kind) {
+            if ($this->first($kind, $method) !== null) {
+                return $kind;
+            }
+        }
+        $type = (string)$method?->getAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'type');
+        return preg_match('~^(?:[^:]+:)?(\w+)Type$~', trim($type), $match) === 1 ? $match[1] : null;
+    }
+
+    /** @return list<\DOMElement> the accounts to pay to; in 4.0 directly in the payment method */
+    private function accounts(?\DOMElement $method): array {
+        return [...$this->all('UniversalBankTransaction/BeneficiaryAccount', $method), ...$this->all('BeneficiaryAccount', $method)];
     }
 
     /** @return list<Node> */
@@ -204,22 +280,22 @@ final class EbInterfaceReader {
             return [];
         }
         $out = [];
-        $transfer = $this->first('UniversalBankTransaction', $method);
-        $code = match (true) {
-            $transfer !== null => '58',
-            $this->first('SEPADirectDebit', $method) !== null => '59',
-            $this->first('PaymentCard', $method) !== null => '48',
+        $kind = $this->paymentKind($method);
+        $this->leaf($out, 'BT-81', match ($kind) {
+            'UniversalBankTransaction' => '58',
+            'SEPADirectDebit' => '59',
+            'DirectDebit' => '49',
+            'PaymentCard' => '48',
             default => null,
-        };
-        $this->leaf($out, 'BT-81', $code);
+        });
         // NoPayment (nothing is to be paid) and OtherPayment have no UNTDID
         // counterpart; they are named as the schema names them.
         $this->leaf($out, 'BT-82', $this->join([
-            $this->first('NoPayment', $method) !== null ? 'NoPayment' : ($this->first('OtherPayment', $method) !== null ? 'OtherPayment' : null),
+            in_array($kind, ['NoPayment', 'OtherPayment'], true) ? $kind : null,
             $this->text('Comment', $method),
         ], ', '));
-        $this->leaf($out, 'BT-83', $this->text('PaymentReference', $transfer));
-        foreach ($this->all('BeneficiaryAccount', $transfer) as $account) {
+        $this->leaf($out, 'BT-83', $this->text('UniversalBankTransaction/PaymentReference', $method) ?? $this->text('PaymentReference', $method));
+        foreach ($this->accounts($method) as $account) {
             $children = [];
             $this->leaf($children, 'BT-84', $this->text('IBAN', $account) ?? $this->text('BankAccountNr', $account));
             $this->leaf($children, 'BT-85', $this->text('BankAccountOwner', $account));
@@ -253,9 +329,9 @@ final class EbInterfaceReader {
         $this->leaf($out, $ids[0], $this->text('Amount', $adjustment) ?? $this->text('TaxAmount', $adjustment));
         $this->leaf($out, $ids[1], $this->text('BaseAmount', $adjustment) ?? $this->text('TaxableAmount', $adjustment));
         $this->leaf($out, $ids[2], $this->text('Percentage', $adjustment));
-        $rate = $this->first('TaxItem/TaxPercent', $adjustment) ?? $this->first('TaxPercent', $adjustment);
-        $this->leaf($out, $ids[3], $rate === null ? null : (self::CATEGORIES[$rate->getAttribute('TaxCategoryCode')] ?? null));
-        $this->leaf($out, $ids[4], $rate === null ? null : trim($rate->textContent));
+        [$category, $rate] = $this->rate($adjustment);
+        $this->leaf($out, $ids[3], $category);
+        $this->leaf($out, $ids[4], $rate);
         $this->leaf($out, $ids[5], $this->join([$this->text('TaxID', $adjustment), $this->text('Comment', $adjustment)], ' '));
         return $out;
     }
@@ -264,9 +340,10 @@ final class EbInterfaceReader {
     private function totals(?\DOMElement $root): array {
         $net = [];
         $vat = [];
-        foreach ($this->all('Tax/TaxItem', $root) as $item) {
-            $net[] = (string)$this->text('TaxableAmount', $item);
-            $vat[] = (string)$this->text('TaxAmount', $item);
+        foreach ($this->vatItems($root) as $item) {
+            [$taxable, $tax] = $this->vatAmounts($item);
+            $net[] = (string)$taxable;
+            $vat[] = (string)$tax;
         }
         $out = [];
         $this->leaf($out, 'BT-109', DecimalAmount::sum($net));
@@ -274,19 +351,30 @@ final class EbInterfaceReader {
         $this->leaf($out, 'BT-112', $this->text('TotalGrossAmount', $root));
         $this->leaf($out, 'BT-113', $this->text('PrepaidAmount', $root));
         $this->leaf($out, 'BT-114', $this->text('RoundingAmount', $root));
-        $this->leaf($out, 'BT-115', $this->text('PayableAmount', $root));
+        // 4.0 knows no other amount to pay than the total.
+        $this->leaf($out, 'BT-115', $this->text($this->version() === '4.0' ? 'TotalGrossAmount' : 'PayableAmount', $root));
         return $out;
+    }
+
+    /** @return array{0: ?string, 1: ?string} taxable amount and VAT; TaxedAmount and Amount up to 4.3 */
+    private function vatAmounts(\DOMElement $item): array {
+        return [
+            $this->text('TaxableAmount', $item) ?? $this->text('TaxedAmount', $item),
+            $this->text('TaxAmount', $item) ?? $this->text('Amount', $item),
+        ];
     }
 
     /** @return list<Node> one VAT item */
     private function vat(\DOMElement $item): array {
-        $rate = $this->first('TaxPercent', $item);
+        [$taxable, $tax] = $this->vatAmounts($item);
+        [$category, $rate] = $this->rate($item);
         $out = [];
-        $this->leaf($out, 'BT-116', $this->text('TaxableAmount', $item));
-        $this->leaf($out, 'BT-117', $this->text('TaxAmount', $item) ?? '0');
-        $this->leaf($out, 'BT-118', $rate === null ? null : (self::CATEGORIES[$rate->getAttribute('TaxCategoryCode')] ?? null));
-        $this->leaf($out, 'BT-119', $rate === null ? null : trim($rate->textContent));
-        $this->leaf($out, 'BT-120', $this->text('Comment', $item));
+        $this->leaf($out, 'BT-116', $taxable);
+        $this->leaf($out, 'BT-117', $tax ?? '0');
+        $this->leaf($out, 'BT-118', $category);
+        $this->leaf($out, 'BT-119', $rate);
+        $this->leaf($out, 'BT-120', $this->text('Comment', $item) ?? $this->text('TaxExemption', $item));
+        $this->leaf($out, 'BT-121', $this->attribute($this->first('TaxExemption', $item), 'TaxExemptionCode'));
         return $out;
     }
 
@@ -296,45 +384,57 @@ final class EbInterfaceReader {
         $this->leaf($out, 'BT-126', $this->text('PositionNumber', $line) ?? (string)$position);
         $quantity = $this->first('Quantity', $line);
         $this->leaf($out, 'BT-129', $quantity === null ? null : trim($quantity->textContent));
-        $this->leaf($out, 'BT-130', $quantity?->getAttribute('Unit') ?: null);
+        $this->leaf($out, 'BT-130', $this->attribute($quantity, 'Unit'));
         $this->leaf($out, 'BT-131', $this->text('LineItemAmount', $line));
         $this->leaf($out, 'BT-132', $this->text('InvoiceRecipientsOrderReference/OrderPositionNumber', $line));
-        foreach (['ReductionListLineItem' => true, 'SurchargeListLineItem' => false] as $element => $allowance) {
+        foreach (['ReductionListLineItem' => true, 'SurchargeListLineItem' => false, 'OtherVATableTaxListLineItem' => false] as $element => $allowance) {
             foreach ($this->all('ReductionAndSurchargeListLineItemDetails/' . $element, $line) as $adjustment) {
                 $children = [];
-                $this->leaf($children, $allowance ? 'BT-136' : 'BT-141', $this->text('Amount', $adjustment));
-                $this->leaf($children, $allowance ? 'BT-137' : 'BT-142', $this->text('BaseAmount', $adjustment));
+                $this->leaf($children, $allowance ? 'BT-136' : 'BT-141', $this->text('Amount', $adjustment) ?? $this->text('TaxAmount', $adjustment));
+                $this->leaf($children, $allowance ? 'BT-137' : 'BT-142', $this->text('BaseAmount', $adjustment) ?? $this->text('TaxableAmount', $adjustment));
                 $this->leaf($children, $allowance ? 'BT-138' : 'BT-143', $this->text('Percentage', $adjustment));
-                $this->leaf($children, $allowance ? 'BT-139' : 'BT-144', $this->text('Comment', $adjustment));
+                $this->leaf($children, $allowance ? 'BT-139' : 'BT-144', $this->join([$this->text('TaxID', $adjustment), $this->text('Comment', $adjustment)], ' '));
                 $this->group($out, $allowance ? 'BG-27' : 'BG-28', $children);
             }
         }
         $price = [];
         $unitPrice = $this->first('UnitPrice', $line);
         $this->leaf($price, 'BT-146', $unitPrice === null ? null : trim($unitPrice->textContent));
-        $this->leaf($price, 'BT-149', $unitPrice?->getAttribute('BaseQuantity') ?: null);
+        $this->leaf($price, 'BT-149', $this->attribute($unitPrice, 'BaseQuantity'));
         $this->group($out, 'BG-29', $price);
-        $rate = $this->first('TaxItem/TaxPercent', $line);
+        [$category, $rate] = $this->rate($line);
         $vat = [];
-        $this->leaf($vat, 'BT-151', $rate === null ? null : (self::CATEGORIES[$rate->getAttribute('TaxCategoryCode')] ?? null));
-        $this->leaf($vat, 'BT-152', $rate === null ? null : trim($rate->textContent));
+        $this->leaf($vat, 'BT-151', $category);
+        $this->leaf($vat, 'BT-152', $rate);
         $this->group($out, 'BG-30', $vat);
 
         $item = [];
         $this->leaf($item, 'BT-153', $this->join(array_map(static fn (\DOMElement $d): string => trim($d->textContent), $this->all('Description', $line)), ' '));
         foreach ($this->all('ArticleNumber', $line) as $number) {
             $value = trim($number->textContent);
-            match ($number->getAttribute('ArticleNumberType')) {
+            match ($this->attribute($number, 'ArticleNumberType')) {
                 'BillersArticleNumber' => $item[] = new Node('BT-155', 'Item_Sellers_identifier', $value),
                 'InvoiceRecipientsArticleNumber' => $item[] = new Node('BT-156', 'Item_Buyers_identifier', $value),
                 'GTIN' => $item[] = new Node('BT-157', 'Item_standard_identifier', $value, ['scheme_identifier' => '0160']),
-                default => $item[] = new Node('BT-158', 'Item_classification_identifier', $value, ['scheme_identifier' => $number->getAttribute('ArticleNumberType') ?: 'PZN']),
+                default => $item[] = new Node('BT-158', 'Item_classification_identifier', $value, ['scheme_identifier' => $this->attribute($number, 'ArticleNumberType') ?? 'PZN']),
             };
         }
         foreach ($this->all('AdditionalInformation', $line) as $info) {
+            // Up to 4.3 the details are elements of their own (SerialNumber, Weight ...).
+            $details = $this->all('*', $info);
+            foreach ($details === [] ? [$info] : $details as $detail) {
+                $item[] = new Node('BG-32', 'ITEM_ATTRIBUTES', null, [], [
+                    new Node('BT-160', 'Item_attribute_name', $this->attribute($detail, 'Key') ?? $this->join([$detail->localName, $this->attribute($detail, 'ClassificationSchema')], ' ')),
+                    new Node('BT-161', 'Item_attribute_value', $this->join([trim($detail->textContent), $this->attribute($detail, 'Unit')], ' ')),
+                ]);
+            }
+        }
+        // Up to 4.3; EN 16931 has a reason for the exemption only in the VAT breakdown.
+        $exemption = $this->text('TaxExemption', $line);
+        if ($exemption !== null) {
             $item[] = new Node('BG-32', 'ITEM_ATTRIBUTES', null, [], [
-                new Node('BT-160', 'Item_attribute_name', $info->getAttribute('Key') ?: 'AdditionalInformation'),
-                new Node('BT-161', 'Item_attribute_value', trim($info->textContent)),
+                new Node('BT-160', 'Item_attribute_name', 'TaxExemption'),
+                new Node('BT-161', 'Item_attribute_value', $exemption),
             ]);
         }
         $this->group($out, 'BG-31', $item);
@@ -349,16 +449,22 @@ final class EbInterfaceReader {
     private function national(?\DOMElement $root, ?string $type): array {
         $rows = [
             ['DocumentType', $type],
-            ['Language', $root?->getAttribute('Language') ?: null],
+            ['Language', $this->attribute($root, 'Language')],
             ['SubOrganizationID', $this->text('InvoiceRecipient/SubOrganizationID', $root)],
             ['OrderingParty', $this->join([$this->text('OrderingParty/Address/Name', $root), $this->text('OrderingParty/VATIdentificationNumber', $root)], ', ')],
             ['MinimumPayment', $this->text('PaymentConditions/MinimumPayment', $root)],
         ];
         foreach ($this->all('Tax/OtherTax', $root) as $tax) {
-            $rows[] = ['OtherTax', $this->join([$this->text('Comment', $tax), $this->text('TaxAmount', $tax)], ' ')];
+            $rows[] = ['OtherTax', $this->join([$this->text('Comment', $tax), $this->text('TaxAmount', $tax) ?? $this->text('Amount', $tax)], ' ')];
         }
         foreach ($this->all('Details/BelowTheLineItem', $root) as $item) {
-            $rows[] = ['BelowTheLineItem', $this->join([$this->text('Description', $item), $this->text('LineItemAmount', $item)], ' ')];
+            $rows[] = ['BelowTheLineItem', $this->join([$this->text('Description', $item), $this->text('LineItemAmount', $item), $this->text('Reason', $item)], ' ')];
+        }
+        // An account number from before the IBAN is of no use without its bank.
+        foreach ($this->accounts($this->first('PaymentMethod', $root)) as $account) {
+            if ($this->text('IBAN', $account) === null) {
+                $rows[] = ['BankCode', $this->join([$this->text('BankCode', $account), $this->text('BankName', $account)], ' ')];
+            }
         }
         $exchange = $this->first('CurrencyExchangeInformation', $root);
         if ($exchange !== null) {

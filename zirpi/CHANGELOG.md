@@ -7,6 +7,8 @@ All notable changes to this app are documented here. The format follows
 
 ### Added
 
+- Older Austrian invoices: ebInterface 4.0, 4.1, 4.2, 4.3, 5.0 and 6.0 are read as
+  well as 6.1.
 - The line above the invoice number names the national rules a UBL or CII invoice
   follows: NLCIUS, CIUS-RO, CIUS-PT, HR CIUS, SRBDT, OIOUBL, UBL.BE and
   EXTENDED-CTC-FR. Such invoices were read before, without a name.

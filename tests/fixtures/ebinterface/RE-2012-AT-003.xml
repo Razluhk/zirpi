@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented sample invoice for the tests of Zirpi (ebInterface 4.0). All names, numbers and accounts are made up. -->
+<eb:Invoice xmlns:eb="http://www.ebinterface.at/schema/4p0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" eb:GeneratingSystem="Zirpi test" eb:DocumentType="Invoice" eb:InvoiceCurrency="EUR" eb:CancelledOriginalDocument="AT-2012-002">
+	<eb:InvoiceNumber>AT-2012-003</eb:InvoiceNumber>
+	<eb:InvoiceDate>2012-02-06</eb:InvoiceDate>
+	<eb:Biller>
+		<eb:VATIdentificationNumber>ATU99999999</eb:VATIdentificationNumber>
+		<eb:Address>
+			<eb:Name>Musterbau Wartung GmbH</eb:Name>
+			<eb:Street>Beispielgasse 7</eb:Street>
+			<eb:Town>Wien</eb:Town>
+			<eb:ZIP>1010</eb:ZIP>
+			<eb:Country eb:CountryCode="AT">Österreich</eb:Country>
+		</eb:Address>
+	</eb:Biller>
+	<eb:InvoiceRecipient>
+		<eb:VATIdentificationNumber>00000000</eb:VATIdentificationNumber>
+		<eb:BillersInvoiceRecipientID>K-0815</eb:BillersInvoiceRecipientID>
+		<eb:Address>
+			<eb:Name>Beispiel Handels GmbH</eb:Name>
+			<eb:Street>Testplatz 3</eb:Street>
+			<eb:Town>Graz</eb:Town>
+			<eb:ZIP>8010</eb:ZIP>
+			<eb:Country eb:CountryCode="AT">Österreich</eb:Country>
+		</eb:Address>
+	</eb:InvoiceRecipient>
+	<eb:Details>
+		<eb:ItemList>
+			<eb:ListLineItem>
+				<eb:Description>Dichtung</eb:Description>
+				<eb:Quantity eb:Unit="Stk">10</eb:Quantity>
+				<eb:UnitPrice>3.00</eb:UnitPrice>
+				<eb:TaxRate eb:TaxCode="AT022">20</eb:TaxRate>
+				<eb:LineItemAmount>30.00</eb:LineItemAmount>
+			</eb:ListLineItem>
+		</eb:ItemList>
+	</eb:Details>
+	<eb:Tax>
+		<eb:VAT>
+			<eb:Item>
+				<eb:TaxedAmount>30.00</eb:TaxedAmount>
+				<eb:TaxRate eb:TaxCode="AT022">20</eb:TaxRate>
+				<eb:Amount>6.00</eb:Amount>
+			</eb:Item>
+		</eb:VAT>
+	</eb:Tax>
+	<eb:TotalGrossAmount>36.00</eb:TotalGrossAmount>
+	<eb:PaymentMethod xsi:type="eb:UniversalBankTransactionType">
+		<eb:Comment>Zahlbar per Überweisung</eb:Comment>
+		<eb:BeneficiaryAccount>
+			<eb:BankName>Beispielbank</eb:BankName>
+			<eb:BankCode eb:BankCodeType="AT">19043</eb:BankCode>
+			<eb:BankAccountNr>00234573201</eb:BankAccountNr>
+			<eb:BankAccountOwner>Musterbau Wartung GmbH</eb:BankAccountOwner>
+		</eb:BeneficiaryAccount>
+		<eb:PaymentReference>2012003</eb:PaymentReference>
+	</eb:PaymentMethod>
+</eb:Invoice>

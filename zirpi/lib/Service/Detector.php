@@ -28,7 +28,7 @@ final class Detector {
     public const FATTURAPA = 'fatturapa';
     /** Polish KSeF structured invoice, logical structure FA(3). */
     public const KSEF = 'ksef';
-    /** Austrian ebInterface 6.1. */
+    /** Austrian ebInterface 4.0 to 4.3, 5.0, 6.0 and 6.1. */
     public const EBINTERFACE = 'ebinterface';
     /** Spanish Facturae 3.2, 3.2.1 and 3.2.2. */
     public const FACTURAE = 'facturae';
@@ -41,8 +41,15 @@ final class Detector {
         'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100' => ['CrossIndustryInvoice', self::CII],
         'urn:ferd:CrossIndustryDocument:invoice:1p0' => ['CrossIndustryDocument', self::ZUGFERD1],
         'http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2' => ['FatturaElettronica', self::FATTURAPA],
+        'http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.0' => ['FatturaElettronicaSemplificata', self::FATTURAPA],
         'http://crd.gov.pl/wzor/2025/06/25/13775/' => ['Faktura', self::KSEF],
         'http://www.ebinterface.at/schema/6p1/' => ['Invoice', self::EBINTERFACE],
+        'http://www.ebinterface.at/schema/6p0/' => ['Invoice', self::EBINTERFACE],
+        'http://www.ebinterface.at/schema/5p0/' => ['Invoice', self::EBINTERFACE],
+        'http://www.ebinterface.at/schema/4p3/' => ['Invoice', self::EBINTERFACE],
+        'http://www.ebinterface.at/schema/4p2/' => ['Invoice', self::EBINTERFACE],
+        'http://www.ebinterface.at/schema/4p1/' => ['Invoice', self::EBINTERFACE],
+        'http://www.ebinterface.at/schema/4p0/' => ['Invoice', self::EBINTERFACE],
         'http://www.facturae.gob.es/formato/Versiones/Facturaev3_2_2.xml' => ['Facturae', self::FACTURAE],
         'http://www.facturae.gob.es/formato/Versiones/Facturaev3_2_1.xml' => ['Facturae', self::FACTURAE],
         'http://www.facturae.es/Facturae/2009/v3.2/Facturae' => ['Facturae', self::FACTURAE],
