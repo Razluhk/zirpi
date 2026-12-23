@@ -5,7 +5,7 @@
     php tests/layout/render.php <dir>
     python tests/layout/check.py <dir> [--only TEXT] [--workers 4] [--browser chromium]
 
-On every page, at phone and tablet widths, with every part open:
+On every page, from the phone to the desktop, with every part open:
   words    no label is broken inside a word (a column squeezed to one letter),
            and no cell breaks a short word;
   sideways neither the page nor a stacked table scrolls sideways;
@@ -31,7 +31,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-WIDTHS = [320, 390, 600, 700, 768]
+WIDTHS = [320, 390, 600, 700, 768, 1024, 1200]
 FOCUS_WIDTHS = [320, 390, 600, 768, 1024, 1400]
 TEXT_WIDTHS = [320, 390, 600, 768, 1024]
 TEXT_FOCUS_WIDTHS = [320, 390, 600, 1024]
@@ -53,6 +53,8 @@ WORDS = r'''() => {
       const label = !el.matches('td') || own.closest('.lbl');
       for (const m of n.data.matchAll(/\p{L}{2,}/gu)) {
         if (!label && m[0].length > 14) continue;
+        // Nor does the name of a file have to stay in one piece.
+        if (!label && /[._]/.test(n.data[m.index - 1] ?? '')) continue;
         const r = document.createRange();
         r.setStart(n, m.index);
         r.setEnd(n, m.index + m[0].length);

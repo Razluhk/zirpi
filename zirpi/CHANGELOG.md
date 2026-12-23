@@ -3,6 +3,13 @@
 All notable changes to this app are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.8.0 - not released yet
+
+### Fixed
+
+- On a wide screen the German headings of the VAT breakdown no longer break in
+  the middle of a word when an exemption reason stands beside them.
+
 ## 1.7.0 - 2026-12-23
 
 ### Added

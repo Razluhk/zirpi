@@ -272,6 +272,10 @@ details.party>summary:hover .name,details.fold>summary:hover h3{color:var(--ink)
 @media screen and (min-width:701px){
 table.lines{min-width:46em}
 }
+/* Headings and short values set the width of their column with whole words, and so does the exemption reason; other free text and file names may break. */
+@media screen and (min-width:701px){
+table.stack :is(th,td.row,td.side),.vat-breakdown td{overflow-wrap:break-word}
+}
 @media screen and (min-width:1020px){
 section[id^="overview"]:has(>.sum){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);column-gap:44px;align-items:start}
 section[id^="overview"]>*{grid-column:1 / -1;min-width:0}
@@ -279,6 +283,8 @@ section[id^="overview"]>.sum{grid-column:2;grid-row:2}
 section[id^="overview"]>.sum+details.vat-breakdown{grid-column:1;grid-row:2}
 section[id^="overview"]>.sum+details.vat-breakdown table{font-size:14px}
 section[id^="overview"]>.sum+details.vat-breakdown table :is(th,td){padding-inline:6px;white-space:normal}
+/* The fifth column, the exemption reason, needs room from the totals. */
+section[id^="overview"]:has(>.sum):has(.vat-breakdown th:nth-child(5)){grid-template-columns:minmax(0,1fr) minmax(0,35%);column-gap:28px}
 }
 CSS;
 }
