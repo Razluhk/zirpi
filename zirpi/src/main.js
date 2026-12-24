@@ -7,6 +7,7 @@ import { getCurrentUser, getRequestToken } from '@nextcloud/auth'
 import { emit } from '@nextcloud/event-bus'
 import { DefaultType, registerFileAction } from '@nextcloud/files'
 import { generateUrl } from '@nextcloud/router'
+import { createAnswerStore } from './answerStore.js'
 import { otherDefault } from './defaultClick.js'
 import { nodeIsEligible } from './eligibility.js'
 import InvoiceViewerComponent from './InvoiceViewerComponent.js'
@@ -101,6 +102,8 @@ function queueRedraw(node) {
 
 const prober = createProber({
 	fetchFormats,
+	// Per user and per share: another login in the same tab starts empty.
+	store: createAnswerStore(`${APP_ID}:probe:${publicShareToken() ?? getCurrentUser()?.uid ?? ''}`),
 	onResult(node, format) {
 		const id = String(node.fileid)
 		// A later answer of the same file replaces the earlier one, also when

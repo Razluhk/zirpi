@@ -24,6 +24,9 @@ All notable changes to this app are documented here. The format follows
 - Copying the summary and exporting the open invoice no longer ask the server
   again: they use the answer that came for the transfer.
 - The Files page loads a script half the size: 13 KB compressed instead of 27 KB.
+- Loading a folder again in the same browser tab no longer asks the server about
+  files it has already looked into. This helps most on a Nextcloud without a memory
+  cache, which read every PDF of the folder again each time.
 
 ### Fixed
 

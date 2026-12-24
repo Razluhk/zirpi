@@ -4,6 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAnswerStore } from '../../src/answerStore.js'
 import { createProber, MAX_PDF_BYTES, MAX_PROBE_IDS, MAX_XML_BYTES, PROBE_LATER, PROBE_RETRY_MS, probeKey, sizeIsProbable } from '../../src/probe.js'
 
 const node = (fileid, etag = 'e1') => ({ fileid, attributes: { etag }, mime: 'application/xml', type: 'file' })
@@ -334,6 +335,55 @@ describe('createProber', () => {
 		await vi.advanceTimersByTimeAsync(0)
 		expect(onResult).not.toHaveBeenCalled()
 		expect(prober.formatOf(node(1, 'v2'))).toBeUndefined()
+	})
+})
+
+describe('createProber with a store', () => {
+	beforeEach(() => vi.useFakeTimers())
+	afterEach(() => vi.useRealTimers())
+
+	const storage = () => {
+		const items = new Map()
+		return { getItem: (name) => items.get(name) ?? null, setItem: (name, value) => items.set(name, value) }
+	}
+	// A page load: a new prober over the storage of the same tab.
+	const load = (shared, answer) => {
+		const fetchFormats = vi.fn(async (ids) => Object.fromEntries(ids.map((id) => [id, answer])))
+		return { fetchFormats, prober: createProber({ fetchFormats, onResult: () => {}, store: createAnswerStore('x', shared) }) }
+	}
+	const ask = async (page, file) => {
+		page.prober.request(file)
+		await vi.runAllTimersAsync()
+		return page.prober.formatOf(file)
+	}
+
+	it('knows the answers after a reload without asking, also "no invoice"', async () => {
+		const shared = storage()
+		expect(await ask(load(shared, 'cii'), node(1))).toBe('cii')
+		expect(await ask(load(shared, 'none'), node(2))).toBe('none')
+		const again = load(shared, 'ubl-invoice')
+		expect(again.prober.formatOf(node(1))).toBe('cii')
+		expect(await ask(again, node(2))).toBe('none')
+		expect(again.fetchFormats).not.toHaveBeenCalled()
+	})
+
+	it('asks again after a reload when the file has changed', async () => {
+		const shared = storage()
+		await ask(load(shared, 'none'), node(1, 'a'))
+		const again = load(shared, 'cii')
+		expect(await ask(again, node(1, 'b'))).toBe('cii')
+		expect(again.fetchFormats).toHaveBeenCalledTimes(1)
+	})
+
+	it('asks again after a reload where the answer was no verdict or the file names no version', async () => {
+		const shared = storage()
+		const plain = { fileid: 2, mime: 'application/xml' }
+		await ask(load(shared, PROBE_LATER), node(1))
+		await ask(load(shared, 'cii'), plain)
+		const again = load(shared, 'cii')
+		await ask(again, node(1))
+		await ask(again, plain)
+		expect(again.fetchFormats.mock.calls).toEqual([[['1']], [['2']]])
 	})
 })
 

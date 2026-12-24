@@ -85,8 +85,27 @@ export function probeKey(node) {
 	if (id === undefined || id === null) {
 		return null
 	}
-	const version = node?.attributes?.etag ?? node?.mtime?.getTime?.() ?? ''
-	return `${id}:${version}:${invoiceMime(node) ?? ''}`
+	return `${id}:${versionOf(node) ?? ''}:${invoiceMime(node) ?? ''}`
+}
+
+/**
+ * @param {object} node a Files node
+ * @return {string|number|undefined} what changes with the content of the file
+ */
+function versionOf(node) {
+	return node?.attributes?.etag ?? node?.mtime?.getTime?.()
+}
+
+/**
+ * Whether an answer for this node may outlive the page: without a version
+ * nobody would notice that the file has changed since.
+ *
+ * @param {object} node a Files node
+ * @return {boolean} true if the node names its version
+ */
+function hasVersion(node) {
+	const version = versionOf(node)
+	return version !== undefined && version !== ''
 }
 
 /**
@@ -103,15 +122,19 @@ export function probeKey(node) {
  * not stored as "no invoice", only the time of the failure is, and the same
  * file may be asked about again after retryAfter milliseconds.
  *
+ * Answers also go into the store, which outlives the page: after a reload the
+ * files it knows cost no request.
+ *
  * @param {object} options what to call and how long to wait
  * @param {function(string[]): Promise<object>} options.fetchFormats ids => {id: format}; must reject when the request failed
  * @param {function(object, string): void} options.onResult called per node with its format
  * @param {function(object): void} [options.onUnanswered] called per node the server gave no answer for
+ * @param {{get: function(string): (string|undefined), add: function(Array): void}|null} [options.store] where answers outlive the page, see answerStore.js
  * @param {number} [options.delay] milliseconds to collect a batch
  * @param {number} [options.retryAfter] milliseconds before a failed file is asked about again
  * @return {{formatOf: function(object): (string|undefined), request: function(object): void, isNewest: function(object): boolean, isAsking: function(object): boolean, settled: function(object): Promise<void>}}
  */
-export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, delay = PROBE_DELAY_MS, retryAfter = PROBE_RETRY_MS }) {
+export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, store = null, delay = PROBE_DELAY_MS, retryAfter = PROBE_RETRY_MS }) {
 	const formats = new Map()
 	const failedAt = new Map()
 	// Answers the server gave with the page, by file id, used once each.
@@ -146,6 +169,22 @@ export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, 
 			outdated.add(before)
 		}
 		newestKey.set(id, key)
+	}
+
+	/**
+	 * The answer for a key, from this page or from the store.
+	 *
+	 * @param {string} key a probe key
+	 * @return {string|undefined} the format, undefined while nothing is known
+	 */
+	const known = (key) => {
+		if (!formats.has(key)) {
+			const stored = store?.get(key)
+			if (stored !== undefined) {
+				formats.set(key, stored)
+			}
+		}
+		return formats.get(key)
 	}
 
 	/** Lets everyone who waits look again. */
@@ -192,6 +231,7 @@ export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, 
 				}
 				return
 			}
+			const answered = []
 			for (const key of chunk) {
 				const node = outstanding.get(key)
 				const id = String(node.fileid)
@@ -215,6 +255,9 @@ export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, 
 				}
 				const format = typeof answer[id] === 'string' ? answer[id] : 'none'
 				formats.set(key, format)
+				if (hasVersion(node)) {
+					answered.push([key, format])
+				}
 				failedAt.delete(key)
 				try {
 					onResult(node, format)
@@ -225,6 +268,7 @@ export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, 
 					console.error('zirpi: probe listener failed', error)
 				}
 			}
+			store?.add(answered)
 			wake()
 		}
 	}
@@ -263,7 +307,7 @@ export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, 
 				formats.set(key, presets.get(id))
 				presets.delete(id)
 			}
-			return formats.get(key)
+			return known(key)
 		},
 
 		/**
@@ -313,7 +357,7 @@ export function createProber({ fetchFormats, onResult, onUnanswered = () => {}, 
 				return
 			}
 			noteNewest(node, key)
-			if (formats.has(key)) {
+			if (known(key) !== undefined) {
 				return
 			}
 			if (outstanding.has(key)) {
