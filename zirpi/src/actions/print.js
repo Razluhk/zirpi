@@ -5,8 +5,8 @@
  * The print button.
  */
 
-import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
+import { t } from '../l10n.js'
 import { documentPath } from '../paths.js'
 import { printInvoice } from '../print.js'
 import { THEME_LIGHT } from '../theme.js'

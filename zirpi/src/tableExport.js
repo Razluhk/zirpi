@@ -6,9 +6,9 @@
  * told about it: how far it is, and what the table holds in the end.
  */
 
-import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { nodeIsReachable } from './eligibility.js'
+import { t } from './l10n.js'
 import { invoiceMime, PROBED_MIMES } from './probe.js'
 import { endpointBase } from './share.js'
 import { fetchTable, MAX_TABLE_IDS, saveTable, tableName } from './table.js'

@@ -6,8 +6,8 @@
  * copy by hand where the browser does not allow it.
  */
 
-import { t } from '@nextcloud/l10n'
 import { copyWhenReady } from '../copy.js'
+import { t } from '../l10n.js'
 import { notice, words } from './parts.js'
 import { clearNotices, resetCopy } from './state.js'
 import { summaryAnswer } from './summary.js'

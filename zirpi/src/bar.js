@@ -5,11 +5,11 @@
  * The bar below the invoice: what the last action has to say, and the buttons.
  */
 
-import { t } from '@nextcloud/l10n'
 import { copyButton, copyNotice } from './actions/copy.js'
 import { exportButton, exportNotice } from './actions/export.js'
 import { printButton, printNotice } from './actions/print.js'
 import { transferButton } from './actions/transfer.js'
+import { t } from './l10n.js'
 
 const APP_ID = 'zirpi'
 const MORE_ID = 'erechnung-viewer-more'

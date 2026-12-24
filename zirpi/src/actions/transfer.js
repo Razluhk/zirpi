@@ -8,8 +8,8 @@
  * outside its frame. The server decides whether there is a transfer at all.
  */
 
-import { t } from '@nextcloud/l10n'
 import { copyWhenReady } from '../copy.js'
+import { t } from '../l10n.js'
 import { summaryPath } from '../paths.js'
 import { words } from './parts.js'
 import { clearNotices } from './state.js'

@@ -5,6 +5,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 /** Written at the top of js/main.js; the minifier would drop a plain banner. */
@@ -116,8 +117,25 @@ function licenseFile() {
 	}
 }
 
+/**
+ * @param {string} name a file in src/shims/
+ * @return {string} its absolute path
+ */
+function shim(name) {
+	return fileURLToPath(new URL('src/shims/', import.meta.url)) + name
+}
+
 export default defineConfig({
 	plugins: [licenseFile()],
+	resolve: {
+		// Two packages the libraries of Nextcloud import and this app has no
+		// use for; they were half of the script every Files page loads. The
+		// files in src/shims/ say why they can stay out.
+		alias: [
+			{ find: /^dompurify$/, replacement: shim('dompurify.js') },
+			{ find: /^semver\/functions\/(major|valid)\.js$/, replacement: shim('semver-$1.js') },
+		],
+	},
 	build: {
 		emptyOutDir: false,
 		lib: {

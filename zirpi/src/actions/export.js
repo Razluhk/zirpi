@@ -5,7 +5,7 @@
  * The button that saves the data of the open invoice as a table (CSV).
  */
 
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.js'
 import { saveTable, tableName } from '../table.js'
 import { notice, words } from './parts.js'
 import { clearNotices } from './state.js'

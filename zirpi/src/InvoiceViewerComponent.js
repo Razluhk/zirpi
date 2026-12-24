@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { copyMethods } from './actions/copy.js'
 import { exportMethods } from './actions/export.js'
@@ -13,6 +12,7 @@ import { transferMethods, transferPanel } from './actions/transfer.js'
 import { liveRegion, viewerBar } from './bar.js'
 import { closeComparison, COMPARE_MIN_WIDTH, foldPdfSidebar, openComparison, startsBesidePdf, viewerCompares } from './compare.js'
 import { readShowIds, storeShowIds } from './fieldIds.js'
+import { t } from './l10n.js'
 import { documentPath } from './paths.js'
 import { PDF_MIME } from './probe.js'
 import { detectTheme, THEME_LIGHT, watchTheme } from './theme.js'
@@ -110,10 +110,9 @@ export default {
 		},
 
 		frameTitle() {
-			// The title is an attribute, which Vue sets as plain text. t() would
-			// escape the name for HTML on top of that and a screen reader would
-			// read "&amp;" for an ampersand.
-			return t(APP_ID, 'E-invoice {name}', { name: this.basename || this.filename }, undefined, { escape: false, sanitize: false })
+			// The title is an attribute, which Vue sets as plain text; t() of
+			// l10n.js leaves an ampersand in the name as it is.
+			return t(APP_ID, 'E-invoice {name}', { name: this.basename || this.filename })
 		},
 	},
 

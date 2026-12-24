@@ -23,6 +23,7 @@ All notable changes to this app are documented here. The format follows
   They took up to three lines from the invoice there.
 - Copying the summary and exporting the open invoice no longer ask the server
   again: they use the answer that came for the transfer.
+- The Files page loads a script half the size: 13 KB compressed instead of 27 KB.
 
 ### Fixed
 
