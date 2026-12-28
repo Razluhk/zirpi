@@ -35,6 +35,19 @@ fields (without a real invoice), translations and focused pull requests.
   `py -3.11 scripts/l10n.py sync` writes the `.js` files.
 - New source files carry an SPDX header (`AGPL-3.0-or-later`).
 
+## Using AI
+
+AI tools are fine here, I use them myself. Two things I ask for:
+
+- **You understand what you send.** Read and test the change before you open
+  the pull request, and be able to explain it in your own words when I ask.
+- **You write to me yourself.** Issues, pull request descriptions and replies
+  come from you, not pasted from an assistant. Using one to polish your
+  English is fine.
+
+A pull request that an agent opened on its own, with nobody behind it who has
+read the change, gets closed.
+
 ## Commit messages
 
 Subjects follow [Conventional Commits](https://www.conventionalcommits.org)
