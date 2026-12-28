@@ -46,4 +46,5 @@ library on a corpus of PDFs. `pdf-oracle-setup.sh` first, then
 
 Deploy, package install and smoke test against a local Nextcloud test
 container (`nextcloud-test-app`, override with `CONTAINER=...`). Written for
-my setup; useful as an example of what I check before a release.
+my setup; useful as an example of what I check before a release. The whole
+list of steps for a version is in [docs/RELEASING.md](../docs/RELEASING.md).
