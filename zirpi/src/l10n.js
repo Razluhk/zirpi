@@ -19,5 +19,5 @@ import { t as translate } from '@nextcloud/l10n'
  * @return {string} the translated text
  */
 export function t(appId, text, vars) {
-	return translate(appId, text, vars, undefined, { escape: false, sanitize: false })
+	return translate(appId, text, vars, { escape: false, sanitize: false })
 }
