@@ -9,7 +9,7 @@
     "test": "vitest run"
   },
   "overrides": {
-    "minimatch": "11.0.15"
+    "minimatch": "11.0.31"
   },
   "dependencies": {
     "@nextcloud/auth": "2.6.0",
